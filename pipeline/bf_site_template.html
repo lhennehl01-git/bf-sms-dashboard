@@ -245,9 +245,9 @@
   <p class="lede"><b id="l-yes">—</b> people said YES out of <b id="l-del">—</b> texts delivered. Reps connected with <b id="l-conn">—</b> of them, and <b id="l-conv">—</b> bought, worth <b id="l-rev">—</b> upfront.</p>
 
   <div class="tiles">
-    <div class="card tile-accent"><p class="k">Texts sent</p><div class="big" id="t-sent">—</div><div class="note"><span id="t-dr">—</span> delivered</div></div>
+    <div class="card tile-accent"><p class="k">Texts sent</p><div class="big" id="t-sent">—</div><div class="note">successful only · <span id="t-dr">—</span> of attempts · <span id="t-fail">—</span> failed</div></div>
     <div class="card"><p class="k">Replies</p><div class="big" id="t-rep">—</div><div class="note"><span id="t-rr">—</span> of delivered</div></div>
-    <div class="card"><p class="k">YES</p><div class="big" id="t-yes">—</div><div class="note"><span id="t-ys">—</span> of replies · <span id="t-yr">—</span> of delivered</div></div>
+    <div class="card"><p class="k">YES (people)</p><div class="big" id="t-yes">—</div><div class="note"><b><span id="t-yr">—</span> YES rate</b> (of delivered) · <span id="t-ys">—</span> of replies</div></div>
     <div class="card"><p class="k">Connected</p><div class="big" id="t-conn">—</div><div class="note"><span id="t-cr">—</span> connect rate (of YES)</div></div>
     <div class="card"><p class="k">Converted</p><div class="big" id="t-conv">—</div><div class="note"><span id="t-cy">—</span> of YES · <span id="t-cc">—</span> of connected</div></div>
   </div>
@@ -283,7 +283,7 @@
 
   <section>
     <h2>What people replied</h2>
-    <p>People who replied, once each, by what they said. Each template counts the replies to it (the last template the person got before replying). Someone with more than one reply tag counts once, in this order: DNC, NO, YES.</p>
+    <p>People who replied, once each, by what they said. Each template counts the replies to it (the last template the person got before replying). Read from the reply text, not Aloware's tags. Someone with more than one kind of reply counts once, in this order: DNC, NO, YES.</p>
     <div class="rmix" id="mix"></div>
   </section>
 
@@ -303,7 +303,7 @@
     <p>Whole campaign since Nov 18 (not affected by the date range). Weeks start on Monday.</p>
     <div class="two">
       <div class="card"><p class="k">Texts sent</p><div class="chart" id="tr-sent"></div></div>
-      <div class="card"><p class="k">YES replies (texts)</p><div class="chart" id="tr-yes"></div></div>
+      <div class="card"><p class="k">YES (people)</p><div class="chart" id="tr-yes"></div></div>
     </div>
   </section>
 
@@ -311,7 +311,7 @@
     <h2 id="hours-h">By hour</h2>
     <div class="two">
       <div class="card"><p class="k">Texts sent by hour (ET)</p><div class="chart" id="h-sent"></div></div>
-      <div class="card"><p class="k">YES replies by hour (ET)</p><div class="chart" id="h-yes"></div></div>
+      <div class="card"><p class="k">YES people by hour (ET)</p><div class="chart" id="h-yes"></div></div>
     </div>
   </section>
 
@@ -409,16 +409,16 @@
     <div class="tw"><table class="defs">
       <tbody>
         <tr><td>Texts sent</td><td>Outbound texts on the Black Friday SMS Blast line.</td></tr>
-        <tr><td>Delivered</td><td>Texts sent minus failed ones (landlines, unreachable phones).</td></tr>
+        <tr><td>Texts sent / Delivered</td><td>Successful texts only. Texts Aloware marked failed or invalid (landlines, unreachable or bad numbers) are left out of Texts sent, Texted, the by-hour and trend charts and the template table, and shown separately as "failed". % of attempts = successful ÷ (successful + failed).</td></tr>
         <tr><td>Replies</td><td>People who texted back on that line, counted once each in the date range.</td></tr>
         <tr><td>YES</td><td>People whose reply carries Aloware's Black Friday YES tag. A support question can land here.</td></tr>
-        <tr><td>YES replies (charts)</td><td>Trend and by-hour charts count YES texts, so one person can count more than once.</td></tr>
+        <tr><td>YES</td><td>People who said YES, counted once each (not YES texts). YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. Trend and by-hour charts count each person once per day, at their first YES that day.</td></tr>
         <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs and in the Slack update.</td></tr>
         <tr><td>Connected</td><td>People with at least one call of 90 seconds or more on the Black Friday line.</td></tr>
         <tr><td>Converted</td><td>Orders in the call tracker with Call Type "SMS blast", one per rep and customer per day.</td></tr>
         <tr><td>What sold</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
         <tr><td>By group</td><td>Past buyers are split by the year of their order (2026, 2025, 2024). Paid Ads leads = the Paid Ads WB1102 list. Failed Close = the HubSpot Failed Close (Oct–Nov) list plus 15 past buyers from it.</td></tr>
-        <tr><td>What people replied</td><td>Each person who texted back on the Black Friday line in the range, counted once, by the tag Aloware put on their reply (the BF line's YES / NO / DNC tags). Someone with more than one tag counts once, in this order: DNC, then NO, then YES (same as the TMA dashboard). Other = replied with none of those tags. % = share of people who replied. "All replies" = everyone who replied in the range; each template's chart = replies to that template (a reply counts for the last template the person got before it, same as By template). YES here can be a little lower than the YES card, which counts everyone who said YES at any point.</td></tr>
+        <tr><td>What people replied</td><td>Each person who texted back on the Black Friday line in the range, counted once, by what their reply text said (YES / NO / DNC keywords, same rules as the TMA SMS report — not Aloware's tags). Someone with more than one kind of reply counts once, in this order: DNC, then NO, then YES (same as the TMA dashboard). Other = replied with none of those keywords. % = share of people who replied. "All replies" = everyone who replied in the range; each template's chart = replies to that template (a reply counts for the last template the person got before it, same as By template). YES here can be a little lower than the YES card, which counts everyone who said YES at any point (even if they later said NO).</td></tr>
         <tr><td>‹ › arrows</td><td>Move the date range back or forward by its own length (a day, a week, 7 days…; a month range moves a calendar month). The moved range shows as Custom.</td></tr>
         <tr><td>By template</td><td>The template is named from the text that was sent (a phrase only that template has), whatever sequence sent it: "you made our private Black Friday list" = Black Friday Initial SMS; "still holding your private Black Friday pricing" = Black Friday Second Text to No Reply. Other automated texts are listed by their copy ([FirstName] stands for the name); ones sent fewer than 50 times are grouped. Reps' own texts are not counted. Texted = people sent that template in the range; a reply or YES counts for the last template the person got before replying.</td></tr>
         <tr><td>Dates</td><td>Eastern time. Weeks start on Monday.</td></tr>
@@ -497,10 +497,11 @@
     const O = D.orders.filter((o) => o[0] >= f && o[0] <= e);
     const k = { club: 0, pg1: 0, bfcm: 0, trial: 0 };
     O.forEach((o) => o[2].forEach((it) => { if (it[1] in k) k[it[1]]++; }));
-    const rate = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0), dl = Math.max(sent - failed, 0), rev = O.reduce((a, o) => a + o[3], 0);
+    // sent = successful texts only (failed/invalid are excluded in the build); delivered rate = sent ÷ (sent + failed)
+    const rate = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0), dl = sent, rev = O.reduce((a, o) => a + o[3], 0);
     const m = { sent, failed, delivered: dl, replied: rep.size, yes: yes.size, called: called.size, connected: conn.size,
       converted: O.length, revenue: rev, clubs: k.club, pg1: k.pg1, bfcm: k.bfcm, trials: k.trial };
-    Object.assign(m, { delivered_rate: rate(dl, sent), reply_rate: rate(m.replied, dl), yes_rate: rate(m.yes, dl), yes_share: rate(m.yes, m.replied),
+    Object.assign(m, { delivered_rate: rate(sent, sent + failed), reply_rate: rate(m.replied, dl), yes_rate: rate(m.yes, dl), yes_share: rate(m.yes, m.replied),
       connect_rate: rate(m.connected, m.yes), conv_yes: rate(m.converted, m.yes), conv_conn: rate(m.converted, m.connected) });
     const hrs = new Map();
     ds.forEach((d) => D.days[d].hours.forEach(([h, a, b]) => { const x = hrs.get(h) || [0, 0]; x[0] += a; x[1] += b; hrs.set(h, x); }));
@@ -625,7 +626,7 @@
     const lab = (k) => (grain === 'month' ? MON[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) : (grain === 'week' ? 'Wk of ' : '') + dlabel(k));
     const list = [...m.entries()].sort();
     bars($('tr-sent'), list.map(([k, v]) => [lab(k), v[0]]), css('--s1'), 'texts');
-    bars($('tr-yes'), list.map(([k, v]) => [lab(k), v[1]]), css('--s2'), 'YES replies');
+    bars($('tr-yes'), list.map(([k, v]) => [lab(k), v[1]]), css('--s2'), 'YES people');
   }
 
   // ---------- Call Performance (response time, status and gauge follow the TMA report rules)
@@ -1059,7 +1060,7 @@
     setText('rlabel', rl); setText('s-range', rl);
     if (sel.value === 'custom' && document.activeElement !== fromEl && document.activeElement !== toEl) { fromEl.value = f; toEl.value = e; }
     setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-conn', int(m.connected)); setText('l-conv', int(m.converted)); setText('l-rev', money(m.revenue));
-    setText('t-sent', int(m.sent)); setText('t-dr', pct(m.delivered_rate)); setText('t-rep', int(m.replied)); setText('t-rr', pct(m.reply_rate));
+    setText('t-sent', int(m.sent)); setText('t-dr', pct(m.delivered_rate)); setText('t-fail', int(m.failed)); setText('t-rep', int(m.replied)); setText('t-rr', pct(m.reply_rate));
     setText('t-yes', int(m.yes)); setText('t-ys', pct(m.yes_share)); setText('t-yr', pct(m.yes_rate));
     setText('t-conn', int(m.connected)); setText('t-cr', pct(m.connect_rate)); setText('t-conv', int(m.converted)); setText('t-cy', pct(m.conv_yes)); setText('t-cc', pct(m.conv_conn));
     setText('s-rev', money(m.revenue)); setText('s-club', int(m.clubs)); setText('s-pg1', int(m.pg1)); setText('s-bfcm', int(m.bfcm)); setText('s-trial', int(m.trials));
@@ -1071,7 +1072,7 @@
     funnel($('funnel'), m);
     setText('hours-h', 'By hour · ' + rl);
     bars($('h-sent'), m.hours.map((h) => [hl(h[0]), h[1]]), css('--s1'), 'texts');
-    bars($('h-yes'), m.hours.map((h) => [hl(h[0]), h[2]]), css('--s2'), 'YES replies');
+    bars($('h-yes'), m.hours.map((h) => [hl(h[0]), h[2]]), css('--s2'), 'YES people');
     trend();
     renderOps(f, e);
     renderCC(f, e);

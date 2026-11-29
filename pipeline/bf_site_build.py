@@ -10,6 +10,31 @@ from bf_common import *
 from bf_inputs import inputs, display_name
 
 YES, NO, DNC = "(Admin) Black Friday SMS Blast - Yes - A", "(Admin) Black Friday SMS Blast - No - A", "(Admin) Black Friday SMS Blast - DNC - A"
+# 11/29 (Lhen): YES / NO / DNC come from the reply TEXT, not Aloware's tags (they mis-tag, e.g. "now" tagged NO).
+# Same keyword lists + rules as the TMA SMS report (copied to reply_keywords.json): DNC > No > Yes > Other,
+# short single words (<= 4 letters) match as whole words only.
+def _kn(s):
+    s = (s or '').lower().replace('’', "'").replace('‘', "'").replace('–', '-').replace('—', '-')
+    return re.sub(r'\s+', ' ', s).strip()
+def _krx(words):
+    parts = []
+    for w in words:
+        w = _kn(w)
+        if not w: continue
+        e = re.escape(w)
+        parts.append(rf'\b{e}\b' if (' ' not in w and len(w) <= 4 and w.replace("'", '').isalpha()) else e)
+    return re.compile('|'.join(parts), re.I) if parts else None
+_K = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'reply_keywords.json'), encoding='utf-8'))
+_KD = sorted({w.lower() for w in _K['dnc']}); _KN = sorted({w.lower() for w in _K['no']} - set(_KD)); _KY = sorted({w.lower() for w in _K['yes']})
+_RD, _RN, _RY = _krx(_KD), _krx(_KN), _krx(_KY)
+def reply_class(body):
+    """0 YES, 1 NO, 2 DNC, 3 Other (TMA priority DNC > No > Yes > Other)."""
+    t = _kn(body)
+    if not t: return 3
+    if _RD and _RD.search(t): return 2
+    if _RN and _RN.search(t): return 1
+    if _RY and _RY.search(t): return 0
+    return 3
 csv.field_size_limit(10**9)
 rd = lambda p: list(csv.DictReader(open(p, encoding='utf-8-sig', newline='')))
 
@@ -109,6 +134,7 @@ for f in sms_files:
         k = r.get('Communication ID') or (r['Started At'] + r['Contact Number'] + r['Direction'])
         if k in seen or r.get('Line Name') != LINE or r['Started At'][:10] < START: continue
         seen.add(k); sms.append(r)
+sms.sort(key=lambda r: r['Started At'])   # time order, so "first YES of the day" is really the first
 seen, calls, call_asof, any_out = set(), [], '', []
 for f in call_files:
     for r in rd(f):
@@ -153,15 +179,18 @@ for r in sms:
     d, h, p = r['Started At'][:10], int(r['Started At'][11:13] or 0), p10(r['Contact Number'])
     x = per[d]
     if r['Direction'] == 'outbound':
+        # 11/29 (Lhen): "sent" = successful texts only; failed/invalid are counted separately and left out everywhere
+        if r['Disposition Status'] in ('failed', 'invalid'): x['failed'] += 1; continue
         x['sent'] += 1; x['hours'][h][0] += 1
-        if r['Disposition Status'] in ('failed', 'invalid'): x['failed'] += 1
         if p: x['texted'].add(pid(p))
     elif r['Direction'] == 'inbound' and p:
-        i, t = pid(p), r.get('Tags') or ''
+        i, c = pid(p), reply_class(r.get('Body'))
         x['replied'].add(i)
-        if YES in t: x['yes'].add(i); x['yesTexts'] += 1; x['hours'][h][1] += 1
-        if NO in t: x['no'].add(i)
-        if DNC in t: x['dnc'].add(i)
+        if c == 0:
+            if i not in x['yes']: x['yesTexts'] += 1; x['hours'][h][1] += 1   # YES PEOPLE per day (first YES text that day)
+            x['yes'].add(i)
+        elif c == 1: x['no'].add(i)
+        elif c == 2: x['dnc'].add(i)
 for r in calls:
     d, p = r['Started At'][:10], p10(r['Contact Number'])
     if not p: continue
@@ -204,7 +233,7 @@ for r in calls:
 call_rows.sort()
 yes_first = {}
 for r in sms:
-    if r['Direction'] == 'inbound' and YES in (r.get('Tags') or '') and p10(r['Contact Number']):
+    if r['Direction'] == 'inbound' and reply_class(r.get('Body')) == 0 and p10(r['Contact Number']):
         i, t = pid(p10(r['Contact Number'])), tmin(r['Started At'])
         k = (i, r['Started At'][:10])   # first YES per person per day, so a repeat YES on a new day counts that day too
         if t is not None and (k not in yes_first or t < yes_first[k]): yes_first[k] = t
@@ -238,8 +267,8 @@ for r in sms:
         k = tkey(r)
         if k: tcount[k] += 1; tsends[pid(p)].append([t, k])
     elif r['Direction'] == 'inbound':
-        tg = r.get('Tags') or ''
-        tin[pid(p)].append([t, 1 if YES in tg else 0, 2 if DNC in tg else 1 if NO in tg else 0 if YES in tg else 3])   # class 0 YES 1 NO 2 DNC 3 Other
+        c = reply_class(r.get('Body'))
+        tin[pid(p)].append([t, 1 if c == 0 else 0, c])   # class 0 YES 1 NO 2 DNC 3 Other (from the reply text)
 tpls, tpl_ix = [], {}
 tpl_rows = []
 for i, ss in tsends.items():
