@@ -274,7 +274,7 @@
 
   <section>
     <h2>By template</h2>
-    <p>Each template we texted in this range, named from the text that went out. A reply counts for the last template the person got before it.</p>
+    <p>Each template we texted in this range, named from the text that went out. A reply counts for the last template the person got before it. YES here can be lower than the YES card: someone who replied YES to a text sent before this range, or to a rep's own text, isn't credited to a template.</p>
     <div class="card tw"><table>
       <thead><tr><th>Template</th><th>Text</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">Reply %</th><th class="n">YES</th><th class="n">YES %</th></tr></thead>
       <tbody id="tpls"></tbody>
@@ -283,7 +283,7 @@
 
   <section>
     <h2>What people replied</h2>
-    <p>People who replied, once each, by what they said. Each template counts the replies to it (the last template the person got before replying). Read from the reply text, not Aloware's tags. Someone with more than one kind of reply counts once, in this order: DNC, NO, YES.</p>
+    <p>People who replied, once each, by what they said. Each template counts the replies to it (the last template the person got before replying). Read from the reply text, not Aloware's tags. Someone with more than one kind of reply counts once, in this order: DNC, NO, YES — so YES here leaves out people who also said NO or DNC and can be lower than the YES card.</p>
     <div class="rmix" id="mix"></div>
   </section>
 
@@ -412,7 +412,7 @@
         <tr><td>Texts sent / Delivered</td><td>Successful texts only. Texts Aloware marked failed or invalid (landlines, unreachable or bad numbers) are left out of Texts sent, Texted, the by-hour and trend charts and the template table, and shown separately as "failed". % of attempts = successful ÷ (successful + failed).</td></tr>
         <tr><td>Replies</td><td>People who texted back on that line, counted once each in the date range.</td></tr>
         <tr><td>YES</td><td>People whose reply carries Aloware's Black Friday YES tag. A support question can land here.</td></tr>
-        <tr><td>YES</td><td>People who said YES, counted once each (not YES texts). YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. Trend and by-hour charts count each person once per day, at their first YES that day.</td></tr>
+        <tr><td>YES</td><td>People who said YES, counted once each (not YES texts). YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. The trend and by-hour charts count each person once too (once per day/week/month bar; by hour = at their first YES in the range), so they add up to the YES card.</td></tr>
         <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs and in the Slack update.</td></tr>
         <tr><td>Connected</td><td>People with at least one call of 90 seconds or more on the Black Friday line.</td></tr>
         <tr><td>Converted</td><td>Orders in the call tracker with Call Type "SMS blast", one per rep and customer per day.</td></tr>
@@ -504,7 +504,10 @@
     Object.assign(m, { delivered_rate: rate(sent, sent + failed), reply_rate: rate(m.replied, dl), yes_rate: rate(m.yes, dl), yes_share: rate(m.yes, m.replied),
       connect_rate: rate(m.connected, m.yes), conv_yes: rate(m.converted, m.yes), conv_conn: rate(m.converted, m.connected) });
     const hrs = new Map();
-    ds.forEach((d) => D.days[d].hours.forEach(([h, a, b]) => { const x = hrs.get(h) || [0, 0]; x[0] += a; x[1] += b; hrs.set(h, x); }));
+    ds.forEach((d) => D.days[d].hours.forEach(([h, a]) => { const x = hrs.get(h) || [0, 0]; x[0] += a; hrs.set(h, x); }));
+    // YES by hour = each YES person once in the range, at the hour of their first YES in the range (adds up to the YES card)
+    const fyr = new Map(); D.yesFirst.forEach(([t, i]) => { const d = dayOf(t); if (d >= f && d <= e && (!fyr.has(i) || t < fyr.get(i))) fyr.set(i, t); });
+    fyr.forEach((t) => { const h = Math.floor((((t % 1440) + 1440) % 1440) / 60), x = hrs.get(h) || [0, 0]; x[1]++; hrs.set(h, x); });
     m.hours = [...hrs.entries()].sort((a, b) => a[0] - b[0]).map(([h, v]) => [h, v[0], v[1]]);
     const reps = new Map();
     O.forEach((o) => { const x = reps.get(o[1]) || [0, 0]; x[0]++; x[1] += o[3]; reps.set(o[1], x); });
@@ -621,8 +624,10 @@
     const m = new Map();
     DAYS.forEach((d) => {
       const k = grain === 'day' ? d : grain === 'week' ? weekStart(d) : d.slice(0, 7);
-      const a = m.get(k) || [0, 0]; a[0] += D.days[d].sent; a[1] += D.days[d].yesTexts; m.set(k, a);
+      // YES = people, each counted ONCE per period (a week/month bar matches the YES card for that week/month)
+      const a = m.get(k) || [0, new Set()]; a[0] += D.days[d].sent; D.days[d].yes.forEach((i) => a[1].add(i)); m.set(k, a);
     });
+    m.forEach((a) => { a[1] = a[1].size; });
     const lab = (k) => (grain === 'month' ? MON[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4) : (grain === 'week' ? 'Wk of ' : '') + dlabel(k));
     const list = [...m.entries()].sort();
     bars($('tr-sent'), list.map(([k, v]) => [lab(k), v[0]]), css('--s1'), 'texts');
