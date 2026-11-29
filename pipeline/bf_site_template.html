@@ -414,7 +414,7 @@
         <tr><td>YES</td><td>People whose reply carries Aloware's Black Friday YES tag. A support question can land here.</td></tr>
         <tr><td>YES</td><td>People whose FIRST reply (first text back after their first Black Friday text) said YES, counted once each — same rule as the TMA SMS report; later replies don't change it. YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. The trend and by-hour charts count each person once too (once per day/week/month bar; by hour = at their first YES in the range), so they add up to the YES card.</td></tr>
         <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs and in the Slack update.</td></tr>
-        <tr><td>Connected</td><td>People with at least one call of 90 seconds or more on the Black Friday line.</td></tr>
+        <tr><td>Connected</td><td>Executive tab: people who said YES in the range and then had a call of 90 seconds or more on the Black Friday line (at or after their YES, any day up to now), each person once. Connect rate = connected ÷ YES. The Call Performance tab keeps its own count (people called who connected 90 sec+).</td></tr>
         <tr><td>Converted</td><td>Orders in the call tracker with Call Type "SMS blast", one per rep and customer per day.</td></tr>
         <tr><td>What sold</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
         <tr><td>By group</td><td>Past buyers are split by the year of their order (2026, 2025, 2024). Paid Ads leads = the Paid Ads WB1102 list. Failed Close = the HubSpot Failed Close (Oct–Nov) list plus 15 past buyers from it.</td></tr>
@@ -490,10 +490,13 @@
     const ds = DAYS.filter((d) => d >= f && d <= e);
     const U = (k) => { const s = new Set(); ds.forEach((d) => D.days[d][k].forEach((i) => s.add(i))); return s; };
     const sent = ds.reduce((a, d) => a + D.days[d].sent, 0), failed = ds.reduce((a, d) => a + D.days[d].failed, 0);
-    const texted = U('texted'), rep = U('replied'), yes = U('yes'), conn = U('conn');
+    const texted = U('texted'), rep = U('replied'), yes = U('yes');
     // Called = YES leads in this range with an outbound call (any line) at or after their first YES in the range, on any day up to now
     const fy = new Map(); D.yesFirst.forEach(([t, i]) => { const d = dayOf(t); if (d >= f && d <= e && !fy.has(i)) fy.set(i, t); });
     const called = new Set([...yes].filter((i) => fy.has(i) && (D.yesCalls[i] || []).some((x) => x >= fy.get(i))));
+    // Connected (Executive, 11/29 Lhen) = YES people in this range with a 90 sec+ call on the Black Friday line at or after
+    // their YES (any day up to now), each person once. Call Performance keeps its own count.
+    const conn = new Set(); D.calls.forEach((c) => { if (c[3] >= 90 && fy.has(c[1]) && c[0] >= fy.get(c[1])) conn.add(c[1]); });
     const O = D.orders.filter((o) => o[0] >= f && o[0] <= e);
     const k = { club: 0, pg1: 0, bfcm: 0, trial: 0 };
     O.forEach((o) => o[2].forEach((it) => { if (it[1] in k) k[it[1]]++; }));
