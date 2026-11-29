@@ -134,7 +134,19 @@ for f in sms_files:
         k = r.get('Communication ID') or (r['Started At'] + r['Contact Number'] + r['Direction'])
         if k in seen or r.get('Line Name') != LINE or r['Started At'][:10] < START: continue
         seen.add(k); sms.append(r)
-sms.sort(key=lambda r: r['Started At'])   # time order, so "first YES of the day" is really the first
+sms.sort(key=lambda r: r['Started At'])   # time order
+# 11/29 (Lhen): like the TMA SMS report, only each person's FIRST reply counts — their first inbound text at/after
+# their first successful Black Friday text. That reply's class (DNC > No > Yes > Other) is their answer; later
+# replies don't change it. Used for Replies, YES, NO/DNC, the reply mix and the template table.
+_first_out, _got = {}, set()
+FIRST_REPLY = set()                         # id() of each person's first reply row
+for r in sms:
+    p = p10(r['Contact Number'])
+    if not p: continue
+    if r['Direction'] == 'outbound':
+        if r['Disposition Status'] not in ('failed', 'invalid'): _first_out.setdefault(p, r['Started At'])
+    elif r['Direction'] == 'inbound' and p in _first_out and p not in _got and r['Started At'] >= _first_out[p]:
+        _got.add(p); FIRST_REPLY.add(id(r))
 seen, calls, call_asof, any_out = set(), [], '', []
 for f in call_files:
     for r in rd(f):
@@ -183,11 +195,11 @@ for r in sms:
         if r['Disposition Status'] in ('failed', 'invalid'): x['failed'] += 1; continue
         x['sent'] += 1; x['hours'][h][0] += 1
         if p: x['texted'].add(pid(p))
-    elif r['Direction'] == 'inbound' and p:
+    elif r['Direction'] == 'inbound' and p and id(r) in FIRST_REPLY:   # first reply only (TMA rule)
         i, c = pid(p), reply_class(r.get('Body'))
         x['replied'].add(i)
         if c == 0:
-            if i not in x['yes']: x['yesTexts'] += 1; x['hours'][h][1] += 1   # YES PEOPLE per day (first YES text that day)
+            x['yesTexts'] += 1; x['hours'][h][1] += 1   # YES people (one first reply per person)
             x['yes'].add(i)
         elif c == 1: x['no'].add(i)
         elif c == 2: x['dnc'].add(i)
@@ -233,7 +245,7 @@ for r in calls:
 call_rows.sort()
 yes_first = {}
 for r in sms:
-    if r['Direction'] == 'inbound' and reply_class(r.get('Body')) == 0 and p10(r['Contact Number']):
+    if r['Direction'] == 'inbound' and id(r) in FIRST_REPLY and reply_class(r.get('Body')) == 0 and p10(r['Contact Number']):
         i, t = pid(p10(r['Contact Number'])), tmin(r['Started At'])
         k = (i, r['Started At'][:10])   # first YES per person per day, so a repeat YES on a new day counts that day too
         if t is not None and (k not in yes_first or t < yes_first[k]): yes_first[k] = t
@@ -266,7 +278,7 @@ for r in sms:
     if r['Direction'] == 'outbound' and r['Disposition Status'] not in ('failed', 'invalid'):
         k = tkey(r)
         if k: tcount[k] += 1; tsends[pid(p)].append([t, k])
-    elif r['Direction'] == 'inbound':
+    elif r['Direction'] == 'inbound' and id(r) in FIRST_REPLY:   # first reply only (TMA rule)
         c = reply_class(r.get('Body'))
         tin[pid(p)].append([t, 1 if c == 0 else 0, c])   # class 0 YES 1 NO 2 DNC 3 Other (from the reply text)
 tpls, tpl_ix = [], {}
