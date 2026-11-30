@@ -132,7 +132,7 @@ for f in sms_files:
     for r in rd(f):
         r['Started At'] = ts(r['Started At'])
         k = r.get('Communication ID') or (r['Started At'] + r['Contact Number'] + r['Direction'])
-        if k in seen or r.get('Line Name') != LINE or r['Started At'][:10] < START: continue
+        if k in seen or r.get('Line Name') not in LINES or r['Started At'][:10] < START: continue
         seen.add(k); sms.append(r)
 sms.sort(key=lambda r: r['Started At'])   # time order
 # 11/29 (Lhen): like the TMA SMS report, only each person's FIRST reply counts — their first inbound text at/after
@@ -156,7 +156,7 @@ for f in call_files:
         if k in seen or r['Started At'][:10] < START: continue
         seen.add(k)
         if r['Direction'] == 'outbound': any_out.append((r['Started At'], r['Contact Number']))   # every line, for "Called"
-        if r.get('Line Name') == LINE: calls.append(r)
+        if r.get('Line Name') in LINES: calls.append(r)
 
 orders = collections.OrderedDict()
 for r in (rd(SALES_CSV) if os.path.exists(SALES_CSV) else []):

@@ -33,6 +33,7 @@ CALLS_PATTERN = r'^Aloware - Blackfish 2 - Call logs - WB\d{4}\.csv$'
 FILES_SINCE = datetime.datetime(2026, 11, 16)             # ignore export files last changed before the campaign week
 START = '2026-11-18'                                      # first campaign day
 LINE = 'Black Friday SMS Blast'
+LINES = {'Black Friday SMS Blast', 'BFCM SMS Blast'}   # 11/30 line renamed to BFCM SMS Blast; exports may show either
 SALES_CSV = os.path.join(WORK, 'bf_sales_tracker.csv')
 SALES_META = os.path.join(WORK, 'bf_sales_pulled.json')
 GROUPS_JSON = os.path.join(PIPE, 'groups.json')
