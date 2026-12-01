@@ -369,7 +369,7 @@ for o in orders:
     li = which(_as(G.get('le', {}).get(o['customer'])), o['date'])
     if li is not None: LS[li]['s'] += 1; LS[li]['u'] += o['upfront']
 def short_list(n):   # the columns already show week, date and step
-    n = re.sub(r'^(Black Friday SMS - Test A|BFCM SMS \d)\s*-\s*', '', n)
+    n = re.sub(r'^(Black Friday SMS - Test A|BFCM SMS \d|BF)\s*-?\s*', '', n)
     return re.sub(r'\s*-?\s*WB\d{4}\s+\d{4}\s*', ' ', n).strip(' -') or n
 list_rows = []
 for li, L in sorted(enumerate(LST), key=lambda z: (z[1]['date'], z[1]['name'])):

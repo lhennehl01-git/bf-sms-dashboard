@@ -168,6 +168,10 @@
   .seg button:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
   .tw { overflow-x: auto; }
+  .tw.scroll10 { max-height: 440px; overflow-y: auto; padding-top: 0; padding-bottom: 0; }
+  .scroll10 td, .scroll10 th { white-space: nowrap; }
+  .scroll10 thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
+  .scroll10 tbody tr.tot td { position: sticky; bottom: 0; z-index: 1; background: var(--card); font-weight: 600; border-top: 1px solid var(--line); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th { text-align: left; font: 600 11px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px; }
   td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -274,8 +278,8 @@
 
   <section>
     <h2>By upload list</h2>
-    <p>Every list we uploaded, whole campaign (the date range above doesn't change it). Texts, replies, YES, connects and sales count for the list the person was on at the time; someone on two lists counts for the newer one from its upload date.</p>
-    <div class="card tw"><table>
+    <p>Every list we uploaded, newest at the bottom (scroll the table), whole campaign (the date range above doesn't change it). Texts, replies, YES, connects and sales count for the list the person was on at the time; someone on two lists counts for the newer one from its upload date.</p>
+    <div class="card tw scroll10"><table>
       <thead><tr><th>Week</th><th>Date</th><th>Step</th><th>List</th><th>Order years</th><th class="n">Uploaded</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">YES</th><th class="n">YES rate</th><th class="n">Connected</th><th class="n">Sales</th><th class="n">Upfront</th></tr></thead>
       <tbody id="lists"></tbody>
     </table></div>
@@ -351,7 +355,7 @@
         <div class="card"><p class="k">Average callback to YES leads (during hours)</p><div id="o-gauge"></div></div>
         <div class="card"><p class="k">Response status</p><div class="chart" id="o-status"></div></div>
       </div>
-      <div class="card" style="margin-top:20px"><p class="k">Response time by day (whole campaign · YES leads during hours, 8 AM–5 PM ET)</p><div class="legend" id="o-rt-leg"></div><div class="chart" id="o-resp"></div></div>
+      <div class="card" style="margin-top:20px"><p class="k">How fast we called YES leads, by day</p><div class="note" style="margin:2px 0 8px">Average wait from YES to our first call (YES during hours, 8 AM–5 PM ET). Target: 5 min.</div><div class="legend" id="o-rt-leg"></div><div class="chart" id="o-resp"></div></div>
     </section>
 
     <section>
@@ -433,7 +437,7 @@
         <tr><td>By template</td><td>The template is named from the text that was sent (a phrase only that template has), whatever sequence sent it: "you made our private Black Friday list" = Black Friday Initial SMS; "still holding your private Black Friday pricing" = Black Friday Second Text to No Reply. Other automated texts are listed by their copy ([FirstName] stands for the name); ones sent fewer than 50 times are grouped. Reps' own texts are not counted. Texted = people sent that template in the range; a reply or YES counts for the last template the person got before replying.</td></tr>
         <tr><td>Dates</td><td>Eastern time. Weeks start on Monday.</td></tr>
         <tr><td>Response time</td><td>First YES text → first outbound call on the Black Friday line after it. "Not called yet" = no call so far.</td></tr>
-        <tr><td>Response time by day</td><td>Whole campaign, by the day of the YES. Only YES leads during hours (8 AM–5 PM ET) who didn't call us first. Bars = average wait to our first call (of those called; same as the gauge, target 5 min); lines = % called within 30 min and % called at all. Follows the User / LOB / Team filters.</td></tr>
+        <tr><td>Response time by day</td><td>Whole campaign, by the day of the YES. Only YES leads during hours (8 AM–5 PM ET) who didn't call us first. One bar per day = average wait from the YES to our first call (of those called; same as the gauge). Green = 5 min or less (target), amber = 5–30 min, red = over 30 min. Hover a bar for the median, % called within 30 min and how many YES leads. Follows the User / LOB / Team filters.</td></tr>
         <tr><td>Connected-call outcomes</td><td>Only calls whose disposition has Connects = 1 in the Call Disposition sheet, grouped by its Disposition Category. Click an outcome for its dispositions and setters. The trend covers the whole campaign; % = each outcome's share of that period.</td></tr>
         <tr><td>Calls trend</td><td>Bars = outbound calls. Connect % = people connected 90 sec+ ÷ people called. Conversion % = orders ÷ people connected.</td></tr>
         <tr><td>Team performance</td><td>The rep table rolled up by each rep's roster Team. A person called by two reps on the same team counts once. Reps = reps with calls or sales in the date range.</td></tr>
@@ -841,12 +845,34 @@
     });
     const pc = (a, b) => (b ? a / b * 100 : 0);
     const data = [...m.entries()].sort().map(([d, g]) => [dlabel(d), avg(g.w) || 0, pc(g.on, g.n), pc(g.called, g.n), g.n, median(g.w)]);
-    combo($('o-resp'), data, { empty: 'No YES leads during hours yet.', bar: css('--stone'), yfmt: (v) => dur(v),
-      aria: (a) => 'Daily response time: ' + a.map((d) => `${d[0]} average ${dur(d[1])}, ${d[2].toFixed(0)}% on time`).join('; '),
-      tip: (d) => `${d[0]}: ${int(d[4])} YES during hours · average wait ${dur(d[1])} (median ${dur(d[5])}) · ${d[2].toFixed(1)}% called within 30 min · ${d[3].toFixed(1)}% called` });
+    waitBars($('o-resp'), data);
     const leg = $('o-rt-leg'); leg.replaceChildren();
-    [['Average wait (target 5 min)', '--stone', ''], ['Called within 30 min %', '--orange', 'ln'], ['Called at all %', '--s2', 'ln']].forEach(([t, c, cl]) => {
+    [['5 min or less (on target)', '--good', ''], ['5–30 min', '--warn', ''], ['Over 30 min', '--bad', ''], ['5-min target', '--good', 'ln']].forEach(([t, c, cl]) => {
       const sp = document.createElement('span'), i = document.createElement('i'); i.className = cl; i.style.background = css(c); sp.append(i, t); leg.appendChild(sp); });
+  }
+
+  function waitBars(el, data) {   // [label, avg wait min, % within 30, % called, YES n, median]; color = vs the 5-min target
+    el.replaceChildren();
+    if (!data.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'No YES leads during hours yet.'; el.appendChild(p); return; }
+    const W = Math.max(el.clientWidth, 280), H = 230, T = 22, B = 24, L = 8, R = 8;
+    const top = Math.max(...data.map((d) => d[1]), 6) * 1.08;
+    const svg = svgEl(W, H, 'Average wait by day: ' + data.map((d) => `${d[0]} ${dur(d[1])}`).join('; ')), mk = mkIn(svg);
+    const y = (v) => H - B - (v / top) * (H - B - T), bw = (W - L - R) / data.length, cx = (i) => L + i * bw + bw / 2;
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+    mk('line', { x1: L, x2: W - R, y1: y(0), y2: y(0), stroke: css('--line') });
+    const ty = y(5); mk('line', { x1: L, x2: W - R, y1: ty, y2: ty, stroke: css('--good'), 'stroke-dasharray': '5 4' });
+    const every = Math.ceil(data.length / Math.max(Math.floor(W / 56), 1));
+    data.forEach((d, i) => {
+      const w = Math.min(Math.max(bw * 0.62, 4), 56), x = cx(i) - w / 2, c = d[1] <= 5 ? '--good' : d[1] <= 30 ? '--warn' : '--bad';
+      const r = mk('rect', { x, y: y(d[1]), width: w, height: Math.max(y(0) - y(d[1]), 2), rx: 2, fill: css(c) });
+      mk('text', { x: cx(i), y: y(d[1]) - 5, 'text-anchor': 'middle', class: 'val' }).textContent = dur(d[1]).replace(' min', 'm');
+      if (i % every === 0) mk('text', { x: cx(i), y: H - 6, 'text-anchor': 'middle' }).textContent = d[0];
+      r.addEventListener('pointermove', (ev) => { const b = el.getBoundingClientRect();
+        tip.textContent = `${d[0]}: avg ${dur(d[1])} · median ${dur(d[5])} · ${d[2].toFixed(0)}% called within 30 min · ${int(d[4])} YES during hours`; tip.hidden = false;
+        tip.style.left = Math.max(Math.min(ev.clientX - b.left + 10, b.width - tip.offsetWidth - 4), 0) + 'px'; tip.style.top = Math.max(ev.clientY - b.top - 30, 0) + 'px'; });
+      r.addEventListener('pointerleave', () => { tip.hidden = true; });
+    });
+    el.appendChild(svg); el.appendChild(tip);
   }
 
   function opsTrend() {
@@ -1103,7 +1129,7 @@
     { const L = D.lists || [], T = L.reduce((a, r) => { [5, 6, 7, 8, 10, 11, 12].forEach((k) => { a[k] += r[k] || 0; }); return a; }, ['Total', '', '', '', '', 0, 0, 0, 0, null, 0, 0, 0]);
       T[9] = T[6] ? T[8] / T[6] * 100 : null;
       rows($('lists'), L.length ? [...L, T] : [], [null, null, null, null, null, int, int, int, int, pct, int, int, money], 'No upload lists yet.');
-      const tb = $('lists'); if (L.length) tb.rows[tb.rows.length - 1].style.fontWeight = '600'; }
+      const tb = $('lists'); if (L.length) tb.rows[tb.rows.length - 1].className = 'tot'; }
     rows($('tpls'), m.tpls, [null, null, int, int, pct, int, pct], 'No automated texts in this date range.');
     donuts($('mix'), m.mix);
     const [pf, pe] = shiftRange(f, e, -1); $('r-prev').disabled = pe < FIRST; $('r-next').disabled = e >= TODAY;

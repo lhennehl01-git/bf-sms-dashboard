@@ -37,9 +37,11 @@ def make():
                 if li not in le[k]: le[k].append(li)
             size[names[gi]] += 1
             if r.get('Clean Phone'):
-                phones[scramble(r['Clean Phone'])] = gi
+                phones.setdefault(scramble(r['Clean Phone']), gi)   # first list wins (SMS 2 lists repeat people)
             if r.get('Email'):
-                emails[scramble(r['Email'])] = gi
+                emails.setdefault(scramble(r['Email']), gi)
+    size = {n: 0 for n in names}   # 12/1: people, not rows (SMS 2 lists repeat people already uploaded)
+    for v in phones.values(): size[names[v]] += 1
     keep = [n for n in names if size[n]]   # drop empty groups, renumber
     ren = {names.index(n): i for i, n in enumerate(keep)}
     phones = {k: ren[v] for k, v in phones.items()}; emails = {k: ren[v] for k, v in emails.items()}
