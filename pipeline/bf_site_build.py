@@ -258,9 +258,9 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
     ('Black Friday Second Text to No Reply', 'still holding your private black friday pricing',
      "Hi [FirstName], we're still holding your private Black Friday pricing on Performance Golf clubs through the end of this week. Interested? Reply YES."),
 ]
-def norm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
+def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):
-    b = norm(r.get('Body'))
+    b = tnorm(r.get("Body"))
     for name, sig, copy in TEMPLATES:
         if sig in b: return (name, copy)
     if not (r.get('Sequence Name') or '').strip(): return None   # a rep's own text, not a template
