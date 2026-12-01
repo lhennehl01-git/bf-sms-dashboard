@@ -231,6 +231,7 @@
   <div class="stick" id="stick">
     <nav class="tabs" role="tablist" aria-label="Views">
       <button type="button" role="tab" id="tab-exec" data-view="exec" aria-selected="true">Executive</button>
+      <button type="button" role="tab" id="tab-det" data-view="det" aria-selected="false">Operational details</button>
       <button type="button" role="tab" id="tab-ops" data-view="ops" aria-selected="false">Call Performance</button>
     </nav>
     <div class="stick-r">
@@ -268,6 +269,32 @@
   </section>
 
   <section>
+    <h2>By template</h2>
+    <p>Each template we texted in this range, named from the text that went out. A reply counts for the last template the person got before it. YES here can be lower than the YES card: someone who replied YES to a text sent before this range, or to a rep's own text, isn't credited to a template.</p>
+    <div class="card tw"><table>
+      <thead><tr><th>Template</th><th>Text</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">Reply %</th><th class="n">YES</th><th class="n">YES %</th></tr></thead>
+      <tbody id="tpls"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <div style="display:grid;gap:10px;min-width:0">
+      <h2>SMS sales by rep</h2>
+      <p style="margin:0;color:var(--muted);font-size:13px">Black Friday SMS sales by rep in this date range (Call Type "SMS blast" in the call tracker).</p>
+      <div class="card tw"><table><thead><tr><th>Rep</th><th>Team</th><th class="n">Orders</th><th class="n">Upfront</th></tr></thead><tbody id="reps"></tbody></table></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Top products sold</h2>
+    <p>Units sold in this date range, with sizes and versions merged (e.g. every RS1 Putter together). A product inside a non-bundle combo ("SF2 + ONE.1 Wedge") counts for each part.</p>
+    <div class="card tw"><table><thead><tr><th>Product</th><th>Category</th><th class="n">Units</th><th class="n">Orders</th></tr></thead><tbody id="prods"></tbody></table></div>
+  </section>
+
+  </div>
+
+  <div id="view-det" class="view" hidden>
+  <section>
     <h2>By group</h2>
     <p>Each list we uploaded, counted once per person.</p>
     <div class="card tw"><table>
@@ -282,15 +309,6 @@
     <div class="card tw scroll10"><table>
       <thead><tr><th>Week</th><th>Date</th><th>Step</th><th>List</th><th>Order years</th><th class="n">Uploaded</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">YES</th><th class="n">YES rate</th><th class="n">Connected</th><th class="n">Sales</th><th class="n">Upfront</th></tr></thead>
       <tbody id="lists"></tbody>
-    </table></div>
-  </section>
-
-  <section>
-    <h2>By template</h2>
-    <p>Each template we texted in this range, named from the text that went out. A reply counts for the last template the person got before it. YES here can be lower than the YES card: someone who replied YES to a text sent before this range, or to a rep's own text, isn't credited to a template.</p>
-    <div class="card tw"><table>
-      <thead><tr><th>Template</th><th>Text</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">Reply %</th><th class="n">YES</th><th class="n">YES %</th></tr></thead>
-      <tbody id="tpls"></tbody>
     </table></div>
   </section>
 
@@ -327,15 +345,6 @@
       <div class="card"><p class="k">YES people by hour (ET)</p><div class="chart" id="h-yes"></div></div>
     </div>
   </section>
-
-  <section>
-    <div style="display:grid;gap:10px;min-width:0">
-      <h2>Reps</h2>
-      <p style="margin:0;color:var(--muted);font-size:13px">Black Friday SMS sales by rep (Call Type "SMS blast" in the call tracker).</p>
-      <div class="card tw"><table><thead><tr><th>Rep</th><th class="n">Orders</th><th class="n">Upfront</th></tr></thead><tbody id="reps"></tbody></table></div>
-    </div>
-  </section>
-
   </div>
 
   <div id="view-ops" class="view" hidden>
@@ -410,8 +419,11 @@
     </section>
 
     <section>
-      <h2>Outcomes by rep</h2>
-      <p>Each rep's calls by outcome in this date range: number of calls and share of their calls. The middle shows their call count.</p>
+      <div class="row">
+        <h2>Outcomes by rep</h2>
+        <div class="seg" id="or-mode" role="group" aria-label="Which calls"><button type="button" data-g="all" aria-pressed="true">All calls</button><button type="button" data-g="disp" aria-pressed="false">Connected (disposition)</button><button type="button" data-g="s90" aria-pressed="false">Connected (90 sec+)</button></div>
+      </div>
+      <p>Each rep's calls by outcome in this date range: number of calls and share of their calls. The middle shows their call count. All calls = their outbound calls; Connected (disposition) = calls whose disposition counts as a connect in the Call Disposition sheet; Connected (90 sec+) = calls with 90+ seconds of talk time.</p>
       <div class="legend" id="o-donut-leg"></div>
       <div class="donuts" id="o-donuts"></div>
     </section>
@@ -528,8 +540,13 @@
     fyr.forEach((t) => { const h = Math.floor((((t % 1440) + 1440) % 1440) / 60), x = hrs.get(h) || [0, 0]; x[1]++; hrs.set(h, x); });
     m.hours = [...hrs.entries()].sort((a, b) => a[0] - b[0]).map(([h, v]) => [h, v[0], v[1]]);
     const reps = new Map();
-    O.forEach((o) => { const x = reps.get(o[1]) || [0, 0]; x[0]++; x[1] += o[3]; reps.set(o[1], x); });
-    m.reps = [...reps.entries()].map(([r, v]) => [r, v[0], Math.round(v[1] * 100) / 100]).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+    O.forEach((o) => { const x = reps.get(o[1]) || [0, 0, o[5]]; x[0]++; x[1] += o[3]; reps.set(o[1], x); });
+    const teamOf = (ri) => { const t = ri != null && ri >= 0 && D.repMeta ? (D.repMeta[ri] || [])[0] : ''; return t && t !== 'Unmatched' ? t : '—'; };
+    m.reps = [...reps.entries()].map(([r, v]) => [r, teamOf(v[2]), v[0], Math.round(v[1] * 100) / 100]).sort((a, b) => b[3] - a[3] || b[2] - a[2]);
+    const pr = new Map();
+    O.forEach((o) => { const seen = new Set(); o[2].forEach(([name, kind]) => productParts(name, kind).forEach(([p, cat]) => {
+      const x = pr.get(p) || [cat, 0, 0]; x[1]++; if (!seen.has(p)) { x[2]++; seen.add(p); } pr.set(p, x); })); });
+    m.prods = [...pr.entries()].map(([p, v]) => [p, v[0], v[1], v[2]]).sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
     const inG = (set, g) => { let n = 0; set.forEach((i) => { if (D.pg[i] === g) n++; }); return n; };
     m.groups = D.groups.map((g, gi) => { const go = O.filter((o) => o[4] === gi);
       return [g, D.gsize[gi], inG(texted, gi), inG(rep, gi), inG(yes, gi), inG(conn, gi), go.length, go.reduce((a, o) => a + o[3], 0)]; });
@@ -553,6 +570,30 @@
     m.tpls = [...tp.entries()].map(([k, x]) => [D.tpls[k][0], D.tpls[k][1], x[0].size, x[1].size, rate(x[1].size, x[0].size), x[2].size, rate(x[2].size, x[0].size)])
       .sort((a, b) => b[2] - a[2]);
     return m;
+  }
+
+  // Top products: merge sizes / hands / shafts into one product; split non-bundle combos ("SF2 + ONE.1 Wedge 56")
+  const CATN = { club: 'Clubs', pg1: 'PG1 (paid)', trial: 'PG1 trial', bfcm: 'BFCM bundle', other: 'Other' };
+  function productFamily(n) {
+    const t = n.trim(), l = t.toLowerCase();
+    if (/pg1/.test(l)) return /trial/.test(l) ? 'PG1 Plus Trial' : 'PG1 (paid)';
+    if (/^bfcm bundle/.test(l)) return t.replace(/^bfcm bundle\s*/i, 'BFCM Bundle: ');
+    if (/357/.test(l) && /359/.test(l)) return '357 + 359 Hybrid Bundle';
+    if (/^357/.test(l)) return '357 Fairway Hybrid';
+    if (/^359/.test(l)) return '359 Fairway Hybrid';
+    if (/one\.1/.test(l)) return 'ONE.1 Wedge';
+    if (/rs1/.test(l)) return 'RS1 Putter';
+    if (/^sf2/.test(l)) return 'SF2';
+    if (/^sf1/.test(l)) return 'SF1 Driver';
+    if (/anylie/.test(l)) return 'AnyLie Hybrid';
+    if (/ion\+/.test(l)) return 'iON+ Golf Ball';
+    if (/^ez\d/.test(l)) return 'EZ series';
+    return t;
+  }
+  function productParts(name, kind) {
+    const l = name.toLowerCase();
+    const parts = (/\+/.test(name) && !/bundle|ion\+/.test(l)) ? name.split('+') : [name];
+    return parts.map((p) => [productFamily(p), CATN[parts.length > 1 ? 'club' : kind] || 'Other']);
   }
 
   function setText(id, v) { const el = $(id); if (el) el.textContent = v; }
@@ -723,7 +764,7 @@
   $('f-reset').addEventListener('click', () => { ['f-user', 'f-lob', 'f-team'].forEach((id) => $(id)._reset()); recompute(); render(); });
   recompute();
 
-  let pickedCat = null, pickedDisp = null, opsGrain = 'day', repSort = [11, -1], teamSort = [11, -1];
+  let orMode = 'all', pickedCat = null, pickedDisp = null, opsGrain = 'day', repSort = [11, -1], teamSort = [11, -1];
 
   function statusOf(t, i) {
     const o = (outT.get(i) || []).find((x) => x >= t), n = (incT.get(i) || []).find((x) => x >= t);
@@ -759,8 +800,11 @@
       x.d.set(c[5], y); cats.set(c[4], x);
     });
     const reps = new Map();
-    const R = (k) => { if (!reps.has(k)) reps.set(k, { calls: 0, ppl: new Set(), conn: new Set(), sales: 0, up: 0, cats: new Map(), k: { club: 0, pg1: 0, trial: 0, bfcm: 0 } }); return reps.get(k); };
+    const R = (k) => { if (!reps.has(k)) reps.set(k, { calls: 0, ppl: new Set(), conn: new Set(), sales: 0, up: 0, cats: new Map(), catsD: new Map(), cats90: new Map(), k: { club: 0, pg1: 0, trial: 0, bfcm: 0 } }); return reps.get(k); };
     out.forEach((c) => { if (c[2] < 0) return; const r = R(c[2]); r.calls++; r.ppl.add(c[1]); r.cats.set(c[4], (r.cats.get(c[4]) || 0) + 1); });
+    C.forEach((c) => { if (c[2] < 0) return; const r = R(c[2]);   // connected calls, either direction, for the Outcomes-by-rep toggle
+      if (c[8] === 1) r.catsD.set(c[4], (r.catsD.get(c[4]) || 0) + 1);
+      if (c[3] >= 90) r.cats90.set(c[4], (r.cats90.get(c[4]) || 0) + 1); });
     C.forEach((c) => { if (c[2] >= 0 && c[3] >= 90) R(c[2]).conn.add(c[1]); });
     const kt = { club: 0, pg1: 0, trial: 0, bfcm: 0 };
     O.forEach((o) => { o[2].forEach((it) => { if (it[1] in kt) kt[it[1]]++; }); if (o[5] >= 0) { const r = R(o[5]); r.sales++; r.up += o[3]; o[2].forEach((it) => { if (it[1] in r.k) r.k[it[1]]++; }); } });
@@ -967,7 +1011,8 @@
 
     // outcome donut per rep
     const box = $('o-donuts'); box.replaceChildren();
-    const rd = [...o.reps.entries()].filter(([, r]) => r.calls).sort((a, b) => b[1].calls - a[1].calls);
+    const pick = (r) => (orMode === 'disp' ? r.catsD : orMode === 's90' ? r.cats90 : r.cats), tot = (r) => [...pick(r).values()].reduce((a, n) => a + n, 0);
+    const rd = [...o.reps.entries()].map(([k, r]) => [k, { cats: pick(r), calls: tot(r) }]).filter(([, r]) => r.calls).sort((a, b) => b[1].calls - a[1].calls);
     const used = new Set();
     rd.forEach(([k, r]) => {
       const fm2 = new Map(); r.cats.forEach((n, c) => { const f2 = fold(c); fm2.set(f2, (fm2.get(f2) || 0) + n); });
@@ -982,7 +1027,7 @@
       });
       card.append(h, donut(cs, r.calls), ul); box.appendChild(card);
     });
-    if (!rd.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'No rep calls in this date range.'; box.appendChild(p); }
+    if (!rd.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = orMode === 'all' ? 'No rep calls in this date range.' : 'No connected calls in this date range.'; box.appendChild(p); }
     const leg = $('o-donut-leg'); leg.replaceChildren();
     [...used].sort((a, b) => (a === OTHER ? 99 : catRank.get(a)) - (b === OTHER ? 99 : catRank.get(b))).forEach((c) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = catColor(c); s.append(i, catName(c)); leg.appendChild(s); });
   }
@@ -996,6 +1041,9 @@
     const go = () => { const k = +th.dataset.k; repSort = [k, repSort[0] === k ? -repSort[1] : (k <= 1 ? 1 : -1)]; render(); };
     th.addEventListener('click', go); th.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
   });
+  document.querySelectorAll('#or-mode button').forEach((b) => b.addEventListener('click', () => {
+    orMode = b.dataset.g; document.querySelectorAll('#or-mode button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); render();
+  }));
   document.querySelectorAll('#o-seg button').forEach((b) => b.addEventListener('click', () => {
     opsGrain = b.dataset.g; document.querySelectorAll('#o-seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); opsTrend();
   }));
@@ -1133,7 +1181,8 @@
     rows($('tpls'), m.tpls, [null, null, int, int, pct, int, pct], 'No automated texts in this date range.');
     donuts($('mix'), m.mix);
     const [pf, pe] = shiftRange(f, e, -1); $('r-prev').disabled = pe < FIRST; $('r-next').disabled = e >= TODAY;
-    rows($('reps'), m.reps, [null, int, money], 'No sales in this date range.');
+    rows($('reps'), m.reps, [null, null, int, money], 'No sales in this date range.');
+    rows($('prods'), m.prods, [null, null, int, int], 'No sales in this date range.');
     funnel($('funnel'), m);
     setText('hours-h', 'By hour · ' + rl);
     bars($('h-sent'), m.hours.map((h) => [hl(h[0]), h[1]]), css('--s1'), 'texts');
@@ -1143,17 +1192,19 @@
     renderCC(f, e);
   }
 
-  document.querySelectorAll('.seg:not(#o-seg):not(#cc-seg):not(#cc-mode) button').forEach((b) => b.addEventListener('click', () => {
-    grain = b.dataset.g; document.querySelectorAll('.seg:not(#o-seg):not(#cc-seg):not(#cc-mode) button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); trend();
+  document.querySelectorAll('.seg:not(#o-seg):not(#cc-seg):not(#cc-mode):not(#or-mode) button').forEach((b) => b.addEventListener('click', () => {
+    grain = b.dataset.g; document.querySelectorAll('.seg:not(#o-seg):not(#cc-seg):not(#cc-mode):not(#or-mode) button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); trend();
   }));
   function showView(v) {
     document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
-    $('view-exec').hidden = v !== 'exec'; $('view-ops').hidden = v !== 'ops'; $('o-filters').hidden = v !== 'ops'; recompute();
-    try { if (location.hash !== (v === 'ops' ? '#ops' : '')) history.replaceState(null, '', v === 'ops' ? '#ops' : location.pathname + location.search); } catch (err) { /* some viewers block it */ }
+    $('view-exec').hidden = v !== 'exec'; $('view-det').hidden = v !== 'det'; $('view-ops').hidden = v !== 'ops'; $('o-filters').hidden = v !== 'ops'; recompute();
+    const hs = v === 'ops' ? '#ops' : v === 'det' ? '#details' : '';
+    try { if (location.hash !== hs) history.replaceState(null, '', hs || location.pathname + location.search); } catch (err) { /* some viewers block it */ }
     render();
   }
   document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
-  window.addEventListener('hashchange', () => showView(location.hash === '#ops' ? 'ops' : 'exec'));
+  const viewOfHash = () => (location.hash === '#ops' ? 'ops' : location.hash === '#details' ? 'det' : 'exec');
+  window.addEventListener('hashchange', () => showView(viewOfHash()));
   sel.addEventListener('change', () => {
     if (sel.value === 'custom' && !fromEl.value) { const [f, e] = [FIRST, TODAY]; fromEl.value = f; toEl.value = e; }
     render();
@@ -1188,7 +1239,7 @@
   setText('built', when(D.built));
   const src = $('sources'); src.replaceChildren();
   D.sourceList.forEach((r) => { const tr = src.insertRow(); [r[0], r[1], r[2], r[3] ? when(r[3]) : '—'].forEach((v) => { tr.insertCell().textContent = v; }); });
-  showView(location.hash === '#ops' ? 'ops' : 'exec');
+  showView(viewOfHash());
 })();
 </script>
 </body>
