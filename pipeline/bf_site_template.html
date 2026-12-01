@@ -287,8 +287,8 @@
 
   <section>
     <h2>Top products sold</h2>
-    <p>Units sold in this date range, with sizes and versions merged (e.g. every RS1 Putter together). A product inside a non-bundle combo ("SF2 + ONE.1 Wedge") counts for each part.</p>
-    <div class="card tw"><table><thead><tr><th>Product</th><th>Category</th><th class="n">Units</th><th class="n">Orders</th></tr></thead><tbody id="prods"></tbody></table></div>
+    <p>How many of each product sold in this date range, with sizes and versions merged (every RS1 Putter together). Combos and "+" bundles count each club in them: a 357 + 359 bundle adds one 357 and one 359.</p>
+    <div class="card tw"><table><thead><tr><th>Product</th><th>Category</th><th class="n">Sold</th></tr></thead><tbody id="prods"></tbody></table></div>
   </section>
 
   </div>
@@ -544,9 +544,8 @@
     const teamOf = (ri) => { const t = ri != null && ri >= 0 && D.repMeta ? (D.repMeta[ri] || [])[0] : ''; return t && t !== 'Unmatched' ? t : '—'; };
     m.reps = [...reps.entries()].map(([r, v]) => [r, teamOf(v[2]), v[0], Math.round(v[1] * 100) / 100]).sort((a, b) => b[3] - a[3] || b[2] - a[2]);
     const pr = new Map();
-    O.forEach((o) => { const seen = new Set(); o[2].forEach(([name, kind]) => productParts(name, kind).forEach(([p, cat]) => {
-      const x = pr.get(p) || [cat, 0, 0]; x[1]++; if (!seen.has(p)) { x[2]++; seen.add(p); } pr.set(p, x); })); });
-    m.prods = [...pr.entries()].map(([p, v]) => [p, v[0], v[1], v[2]]).sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
+    O.forEach((o) => o[2].forEach(([name, kind]) => productParts(name, kind).forEach(([p, cat]) => { const x = pr.get(p) || [cat, 0]; x[1]++; pr.set(p, x); })));
+    m.prods = [...pr.entries()].map(([p, v]) => [p, v[0], v[1]]).sort((a, b) => b[2] - a[2] || a[0].localeCompare(b[0]));
     const inG = (set, g) => { let n = 0; set.forEach((i) => { if (D.pg[i] === g) n++; }); return n; };
     m.groups = D.groups.map((g, gi) => { const go = O.filter((o) => o[4] === gi);
       return [g, D.gsize[gi], inG(texted, gi), inG(rep, gi), inG(yes, gi), inG(conn, gi), go.length, go.reduce((a, o) => a + o[3], 0)]; });
@@ -578,7 +577,6 @@
     const t = n.trim(), l = t.toLowerCase();
     if (/pg1/.test(l)) return /trial/.test(l) ? 'PG1 Plus Trial' : 'PG1 (paid)';
     if (/^bfcm bundle/.test(l)) return t.replace(/^bfcm bundle\s*/i, 'BFCM Bundle: ');
-    if (/357/.test(l) && /359/.test(l)) return '357 + 359 Hybrid Bundle';
     if (/^357/.test(l)) return '357 Fairway Hybrid';
     if (/^359/.test(l)) return '359 Fairway Hybrid';
     if (/one\.1/.test(l)) return 'ONE.1 Wedge';
@@ -590,10 +588,11 @@
     if (/^ez\d/.test(l)) return 'EZ series';
     return t;
   }
-  function productParts(name, kind) {
+  function productParts(name, kind) {   // a combo or "+" bundle counts each club in it: "357 + 359 Bundle" = one 357 + one 359
     const l = name.toLowerCase();
-    const parts = (/\+/.test(name) && !/bundle|ion\+/.test(l)) ? name.split('+') : [name];
-    return parts.map((p) => [productFamily(p), CATN[parts.length > 1 ? 'club' : kind] || 'Other']);
+    if (/\+/.test(name) && !/ion\+/.test(l))
+      return name.replace(/bfcm bundle/ig, '').replace(/fairway hybrid bundle|bundle/ig, '').split('+').map((p) => p.trim()).filter(Boolean).map((p) => [productFamily(p), 'Clubs']);
+    return [[productFamily(name), CATN[kind] || 'Other']];
   }
 
   function setText(id, v) { const el = $(id); if (el) el.textContent = v; }
@@ -1182,7 +1181,7 @@
     donuts($('mix'), m.mix);
     const [pf, pe] = shiftRange(f, e, -1); $('r-prev').disabled = pe < FIRST; $('r-next').disabled = e >= TODAY;
     rows($('reps'), m.reps, [null, null, int, money], 'No sales in this date range.');
-    rows($('prods'), m.prods, [null, null, int, int], 'No sales in this date range.');
+    rows($('prods'), m.prods, [null, null, int], 'No sales in this date range.');
     funnel($('funnel'), m);
     setText('hours-h', 'By hour · ' + rl);
     bars($('h-sent'), m.hours.map((h) => [hl(h[0]), h[1]]), css('--s1'), 'texts');
