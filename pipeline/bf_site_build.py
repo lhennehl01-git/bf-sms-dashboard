@@ -257,6 +257,15 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
      "Hi [FirstName], you made our private Black Friday list. Performance Golf Club pricing that's not public, only for a select few. Want it? Reply YES"),
     ('Black Friday Second Text to No Reply', 'still holding your private black friday pricing',
      "Hi [FirstName], we're still holding your private Black Friday pricing on Performance Golf clubs through the end of this week. Interested? Reply YES."),
+    # 12/1 (Lhen): name the Cyber Monday copies too
+    ('Cyber Monday Initial SMS (v1)', "cyber monday list. performance golf club pricing that's not public, only for a select few",
+     "Hi [FirstName], you made our private Cyber Monday list. Performance Golf Club pricing that's not public, only for a select few. Want it? Reply YES"),
+    ('Cyber Monday Initial SMS (ends tonight)', 'cyber monday list. performance golf club pricing that is not public, select few only',
+     "Hey [FirstName], you made our private Cyber Monday list. Performance Golf Club pricing that is not public, select few only. Ends tonight. Want it? Reply YES"),
+    ('Cyber Monday Last Shot', 'cyber monday is your last shot',
+     "Hey [FirstName], Cyber Monday is your last shot at the private Performance Golf Club pricing we sent Friday. It ends tonight. Want it? Reply YES"),
+    ('Cyber Monday Extended (ends 12/02)', 'missed our private cyber monday offer',
+     "Hey [FirstName], missed our private Cyber Monday offer? No worries, we extended it for you. Performance Golf Club pricing ends 12/02. Want it? Reply YES"),
 ]
 def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):
@@ -374,7 +383,7 @@ def short_list(n):   # the columns already show week, date and step
 list_rows = []
 for li, L in sorted(enumerate(LST), key=lambda z: (z[1]['date'], z[1]['name'])):
     x = LS[li]; wbm = re.search(r'WB\d{4}', L['name'])
-    yrs = ', '.join(y for y, _ in sorted(L['years'].items(), key=lambda z: -z[1]))
+    yrs = ', '.join(y for y, _ in sorted(L['years'].items(), key=lambda z: -z[1]) if y != '?')
     d = L['date']
     list_rows.append([wbm[0] if wbm else '', f"{int(d[5:7])}/{int(d[8:10])}" if len(d) == 10 else d, L['step'], short_list(L['name']), yrs, L['size'],
                       len(x['t']), len(x['r']), len(x['y']), round(len(x['y']) / len(x['t']) * 100, 2) if x['t'] else None,

@@ -168,10 +168,12 @@
   .seg button:focus-visible, select:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
   .tw { overflow-x: auto; }
-  .tw.scroll10 { max-height: 440px; overflow-y: auto; padding-top: 0; padding-bottom: 0; }
-  .scroll10 td, .scroll10 th { white-space: nowrap; }
-  .scroll10 thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
-  .scroll10 tbody tr.tot td { position: sticky; bottom: 0; z-index: 1; background: var(--card); font-weight: 600; border-top: 1px solid var(--line); }
+  .scroll10 td:nth-child(-n+3), .scroll10 th:nth-child(-n+3) { white-space: nowrap; }
+  /* 12/1 (Lhen): every table shows 15 rows, then scrolls; header (and total row) stay put */
+  .tw.capped { overflow-y: auto; padding-top: 0; padding-bottom: 0; }
+  .capped thead th { position: sticky; top: 0; z-index: 2; background: var(--card); }
+  .capped tbody tr.tot td, .capped tfoot td { position: sticky; bottom: 0; z-index: 1; background: var(--card); }
+  tbody tr.tot td { font-weight: 600; border-top: 1px solid var(--line); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th { text-align: left; font: 600 11px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px; }
   td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -593,6 +595,17 @@
     if (/\+/.test(name) && !/ion\+/.test(l))
       return name.replace(/bfcm bundle/ig, '').replace(/fairway hybrid bundle|bundle/ig, '').split('+').map((p) => p.trim()).filter(Boolean).map((p) => [productFamily(p), 'Clubs']);
     return [[productFamily(name), CATN[kind] || 'Other']];
+  }
+
+  function capRows(max = 15) {   // tables: show `max` body rows, then scroll inside the card
+    document.querySelectorAll('.card.tw > table').forEach((t) => {
+      const w = t.parentElement, b = t.tBodies[0];
+      w.classList.remove('capped'); w.style.maxHeight = '';
+      if (!b || b.rows.length <= max + (b.rows[b.rows.length - 1].classList.contains('tot') ? 1 : 0) || !w.offsetParent) return;
+      w.classList.add('capped');
+      const r = b.rows[max - 1], foot = (t.tFoot ? t.tFoot.offsetHeight : 0) + (b.rows[b.rows.length - 1].classList.contains('tot') ? b.rows[b.rows.length - 1].offsetHeight : 0);
+      w.style.maxHeight = (r.offsetTop + r.offsetHeight + foot + 2) + 'px';
+    });
   }
 
   function setText(id, v) { const el = $(id); if (el) el.textContent = v; }
@@ -1189,6 +1202,7 @@
     trend();
     renderOps(f, e);
     renderCC(f, e);
+    capRows();
   }
 
   document.querySelectorAll('.seg:not(#o-seg):not(#cc-seg):not(#cc-mode):not(#or-mode) button').forEach((b) => b.addEventListener('click', () => {
