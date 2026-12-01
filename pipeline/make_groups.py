@@ -20,9 +20,21 @@ def make():
         y = (r.get('Order Year') or '').strip()
         return {'2026': 0, '2025': 1, '2024': 2}.get(y, 3)
     phones, emails = {}, {}
+    lists, lix, lp, le = [], {}, {}, {}   # 12/1: each upload list (name, date, step, order years, size) + which lists each key was in
     for f in files:
         for r in csv.DictReader(open(f, encoding='utf-8-sig')):
             gi = group(f, r)
+            ln = (r.get('List Name') or os.path.basename(f)).strip()
+            if ln not in lix:
+                lix[ln] = len(lists); lists.append({'name': ln, 'date': (r.get('BF Upload Date') or '').strip(), 'step': (r.get('Step') or '').strip(), 'years': {}, 'size': 0})
+            li = lix[ln]; L = lists[li]; L['size'] += 1
+            y = (r.get('Order Year') or '').strip() or '?'; L['years'][y] = L['years'].get(y, 0) + 1
+            if r.get('Clean Phone'):
+                k = scramble(r['Clean Phone']); lp.setdefault(k, [])
+                if li not in lp[k]: lp[k].append(li)
+            if r.get('Email'):
+                k = scramble(r['Email']); le.setdefault(k, [])
+                if li not in le[k]: le[k].append(li)
             size[names[gi]] += 1
             if r.get('Clean Phone'):
                 phones[scramble(r['Clean Phone'])] = gi
@@ -33,7 +45,9 @@ def make():
     phones = {k: ren[v] for k, v in phones.items()}; emails = {k: ren[v] for k, v in emails.items()}
     size = {n: size[n] for n in keep}; names = keep
     out = {'groups': names, 'size': size, 'files': [os.path.basename(f) for f in files],
-           'phones': dict(sorted(phones.items())), 'emails': dict(sorted(emails.items()))}
+           'phones': dict(sorted(phones.items())), 'emails': dict(sorted(emails.items())),
+           'lists': lists, 'lp': {k: (v[0] if len(v) == 1 else v) for k, v in sorted(lp.items())},
+           'le': {k: (v[0] if len(v) == 1 else v) for k, v in sorted(le.items())}}
     new = json.dumps(out, separators=(',', ':'), sort_keys=True)
     old = open(GROUPS_JSON).read() if os.path.exists(GROUPS_JSON) else ''
     if new != old:

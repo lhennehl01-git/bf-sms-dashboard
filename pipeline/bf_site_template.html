@@ -273,6 +273,15 @@
   </section>
 
   <section>
+    <h2>By upload list</h2>
+    <p>Every list we uploaded, whole campaign (the date range above doesn't change it). Texts, replies, YES, connects and sales count for the list the person was on at the time; someone on two lists counts for the newer one from its upload date.</p>
+    <div class="card tw"><table>
+      <thead><tr><th>Week</th><th>Date</th><th>Step</th><th>List</th><th>Order years</th><th class="n">Uploaded</th><th class="n">Texted</th><th class="n">Replied</th><th class="n">YES</th><th class="n">YES rate</th><th class="n">Connected</th><th class="n">Sales</th><th class="n">Upfront</th></tr></thead>
+      <tbody id="lists"></tbody>
+    </table></div>
+  </section>
+
+  <section>
     <h2>By template</h2>
     <p>Each template we texted in this range, named from the text that went out. A reply counts for the last template the person got before it. YES here can be lower than the YES card: someone who replied YES to a text sent before this range, or to a rep's own text, isn't credited to a template.</p>
     <div class="card tw"><table>
@@ -342,7 +351,7 @@
         <div class="card"><p class="k">Average callback to YES leads (during hours)</p><div id="o-gauge"></div></div>
         <div class="card"><p class="k">Response status</p><div class="chart" id="o-status"></div></div>
       </div>
-      <div class="card" style="margin-top:20px"><p class="k">How long YES leads waited</p><div class="chart" id="o-resp"></div></div>
+      <div class="card" style="margin-top:20px"><p class="k">Response time by day (whole campaign · YES leads during hours, 8 AM–5 PM ET)</p><div class="legend" id="o-rt-leg"></div><div class="chart" id="o-resp"></div></div>
     </section>
 
     <section>
@@ -417,12 +426,14 @@
         <tr><td>Connected</td><td>Executive tab: people who said YES in the range and then had a call of 90 seconds or more on the Black Friday line (at or after their YES, any day up to now), each person once. Connect rate = connected ÷ YES. The Call Performance tab keeps its own count (people called who connected 90 sec+).</td></tr>
         <tr><td>Converted</td><td>Orders in the call tracker with Call Type "SMS blast", one per rep and customer per day.</td></tr>
         <tr><td>What sold</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
+        <tr><td>By upload list</td><td>One row per upload list (the cohort files), whole campaign. Texted = people on the list with a delivered text; Replied / YES = their first reply after a text from that list (YES read from the reply text); YES rate = YES ÷ texted; Connected = a call of 90 sec+ on the Black Friday line; Sales = SMS-blast orders. Each counts for the newest list the person was on as of that day.</td></tr>
         <tr><td>By group</td><td>Past buyers are split by the year of their order (2026, 2025, 2024). Paid Ads leads = the Paid Ads WB1102 list. Failed Close = the HubSpot Failed Close (Oct–Nov) list plus 15 past buyers from it.</td></tr>
         <tr><td>What people replied</td><td>Each person counted once, by their FIRST reply (their first text back after their first Black Friday text), read from the reply text with the TMA SMS report's keywords and rules (not Aloware's tags). Later replies don't change it. Within that reply the order is DNC, then NO, then YES (same as the TMA dashboard). Other = replied with none of those keywords. % = share of people who replied. "All replies" = everyone who replied in the range; each template's chart = replies to that template (a reply counts for the last template the person got before it, same as By template). "All replies" matches the YES card.</td></tr>
         <tr><td>‹ › arrows</td><td>Move the date range back or forward by its own length (a day, a week, 7 days…; a month range moves a calendar month). The moved range shows as Custom.</td></tr>
         <tr><td>By template</td><td>The template is named from the text that was sent (a phrase only that template has), whatever sequence sent it: "you made our private Black Friday list" = Black Friday Initial SMS; "still holding your private Black Friday pricing" = Black Friday Second Text to No Reply. Other automated texts are listed by their copy ([FirstName] stands for the name); ones sent fewer than 50 times are grouped. Reps' own texts are not counted. Texted = people sent that template in the range; a reply or YES counts for the last template the person got before replying.</td></tr>
         <tr><td>Dates</td><td>Eastern time. Weeks start on Monday.</td></tr>
         <tr><td>Response time</td><td>First YES text → first outbound call on the Black Friday line after it. "Not called yet" = no call so far.</td></tr>
+        <tr><td>Response time by day</td><td>Whole campaign, by the day of the YES. Only YES leads during hours (8 AM–5 PM ET) who didn't call us first. Bars = average wait to our first call (of those called; same as the gauge, target 5 min); lines = % called within 30 min and % called at all. Follows the User / LOB / Team filters.</td></tr>
         <tr><td>Connected-call outcomes</td><td>Only calls whose disposition has Connects = 1 in the Call Disposition sheet, grouped by its Disposition Category. Click an outcome for its dispositions and setters. The trend covers the whole campaign; % = each outcome's share of that period.</td></tr>
         <tr><td>Calls trend</td><td>Bars = outbound calls. Connect % = people connected 90 sec+ ÷ people called. Conversion % = orders ÷ people connected.</td></tr>
         <tr><td>Team performance</td><td>The rep table rolled up by each rep's roster Team. A person called by two reps on the same team counts once. Reps = reps with calls or sales in the date range.</td></tr>
@@ -790,18 +801,18 @@
     el.appendChild(svg);
   }
 
-  function combo(el, data) {             // [label, calls, connect %, conversion %]
+  function combo(el, data, o = {}) {     // [label, bar value, line %, line %]; o: empty, bar color, yfmt, aria, tip
     el.replaceChildren();
-    if (!data.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = 'No calls yet.'; el.appendChild(p); return; }
+    if (!data.length) { const p = document.createElement('div'); p.className = 'empty'; p.textContent = o.empty || 'No calls yet.'; el.appendChild(p); return; }
     const W = Math.max(el.clientWidth, 280), H = 240, T = 18, B = 24;
     const max = Math.max(...data.map((d) => d[1]), 1), step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step;
     const pmax = Math.max(Math.ceil(Math.max(...data.map((d) => Math.max(d[2], d[3])), 10) / 10) * 10, 10);
-    const L = String(int(top)).length * 7 + 12, Rr = 38;
-    const svg = svgEl(W, H, 'Calls with connect and conversion rates: ' + data.map((d) => `${d[0]} ${d[1]} calls, ${d[2].toFixed(0)}% connect, ${d[3].toFixed(0)}% conversion`).join('; ')), mk = mkIn(svg);
+    const L = o.yfmt ? 52 : String(int(top)).length * 7 + 12, Rr = 38;
+    const svg = svgEl(W, H, o.aria ? o.aria(data) : 'Calls with connect and conversion rates: ' + data.map((d) => `${d[0]} ${d[1]} calls, ${d[2].toFixed(0)}% connect, ${d[3].toFixed(0)}% conversion`).join('; ')), mk = mkIn(svg);
     const y = (v) => H - B - (v / top) * (H - B - T), yp = (v) => H - B - (v / pmax) * (H - B - T);
     for (let i = 0; i <= 4; i++) {
       mk('line', { x1: L, x2: W - Rr, y1: y((top / 4) * i), y2: y((top / 4) * i), stroke: css('--grid') });
-      mk('text', { x: L - 6, y: y((top / 4) * i) + 4, 'text-anchor': 'end' }).textContent = int(Math.round((top / 4) * i));
+      mk('text', { x: L - 6, y: y((top / 4) * i) + 4, 'text-anchor': 'end' }).textContent = o.yfmt ? (i ? o.yfmt((top / 4) * i) : '0') : int(Math.round((top / 4) * i));
       mk('text', { x: W - Rr + 6, y: yp((pmax / 4) * i) + 4 }).textContent = Math.round((pmax / 4) * i) + '%';
     }
     const bw = (W - L - Rr) / data.length, pad = Math.min(bw * 0.3, 18), every = Math.ceil(data.length / Math.max(Math.floor((W - L) / 56), 1));
@@ -809,8 +820,8 @@
     const cx = (i) => L + i * bw + bw / 2;
     data.forEach((d, i) => {
       const w = Math.min(Math.max(bw - pad, 2), 64), x = cx(i) - w / 2;
-      const r = mk('rect', { x, y: y(d[1]), width: w, height: Math.max(y(0) - y(d[1]), d[1] ? 1 : 0), rx: 2, fill: css('--stone') });
-      r.addEventListener('pointermove', (ev) => { const b = el.getBoundingClientRect(); tip.textContent = `${d[0]}: ${int(d[1])} calls · ${d[2].toFixed(1)}% connect · ${d[3].toFixed(1)}% conversion`; tip.hidden = false;
+      const r = mk('rect', { x, y: y(d[1]), width: w, height: Math.max(y(0) - y(d[1]), d[1] ? 1 : 0), rx: 2, fill: o.bar || css('--stone') });
+      r.addEventListener('pointermove', (ev) => { const b = el.getBoundingClientRect(); tip.textContent = o.tip ? o.tip(d) : `${d[0]}: ${int(d[1])} calls · ${d[2].toFixed(1)}% connect · ${d[3].toFixed(1)}% conversion`; tip.hidden = false;
         tip.style.left = Math.max(Math.min(ev.clientX - b.left + 10, b.width - tip.offsetWidth - 4), 0) + 'px'; tip.style.top = Math.max(ev.clientY - b.top - 30, 0) + 'px'; });
       r.addEventListener('pointerleave', () => { tip.hidden = true; });
       if (i % every === 0) mk('text', { x: cx(i), y: H - 6, 'text-anchor': 'middle' }).textContent = d[0];
@@ -821,6 +832,23 @@
     });
     el.appendChild(svg); el.appendChild(tip);
   }
+  function respTrend() {   // per YES day: average wait (bars, same as the gauge), % on time and % called (lines); during-hours YES leads only
+    const m = new Map(), seen = new Set();
+    D.yesFirst.forEach((y) => {
+      if (!yesOK(y)) return; const [t, i] = y, d = dayOf(t), k = d + '|' + i; if (seen.has(k)) return; seen.add(k);
+      const [st, w] = statusOf(t, i); if (!(st === 'On time' || st === 'Late' || st === 'No callback found')) return;
+      const g = m.get(d) || { n: 0, on: 0, called: 0, w: [] }; g.n++; if (st === 'On time') g.on++; if (w != null) { g.called++; g.w.push(w); } m.set(d, g);
+    });
+    const pc = (a, b) => (b ? a / b * 100 : 0);
+    const data = [...m.entries()].sort().map(([d, g]) => [dlabel(d), avg(g.w) || 0, pc(g.on, g.n), pc(g.called, g.n), g.n, median(g.w)]);
+    combo($('o-resp'), data, { empty: 'No YES leads during hours yet.', bar: css('--stone'), yfmt: (v) => dur(v),
+      aria: (a) => 'Daily response time: ' + a.map((d) => `${d[0]} average ${dur(d[1])}, ${d[2].toFixed(0)}% on time`).join('; '),
+      tip: (d) => `${d[0]}: ${int(d[4])} YES during hours · average wait ${dur(d[1])} (median ${dur(d[5])}) · ${d[2].toFixed(1)}% called within 30 min · ${d[3].toFixed(1)}% called` });
+    const leg = $('o-rt-leg'); leg.replaceChildren();
+    [['Average wait (target 5 min)', '--stone', ''], ['Called within 30 min %', '--orange', 'ln'], ['Called at all %', '--s2', 'ln']].forEach(([t, c, cl]) => {
+      const sp = document.createElement('span'), i = document.createElement('i'); i.className = cl; i.style.background = css(c); sp.append(i, t); leg.appendChild(sp); });
+  }
+
   function opsTrend() {
     const m = new Map(), key = (d) => (opsGrain === 'day' ? d : opsGrain === 'week' ? weekStart(d) : d.slice(0, 7));
     const G = (k) => { if (!m.has(k)) m.set(k, { calls: 0, called: new Set(), conn: new Set(), sales: 0 }); return m.get(k); };
@@ -863,8 +891,7 @@
     setText('o-conn', int(o.conn)); setText('o-conn-r', r1(o.conn, o.called)); setText('o-sales', int(o.sales)); setText('o-conv', r1(o.sales, o.conn));
     gauge($('o-gauge'), o.gauge, o.hoopN);
     hbars($('o-status'), STATUS.map(([s, c]) => [s, o.status.get(s) || 0, css(c)]), o.yes);
-    const bl = ['≤ 5 min', '5–15 min', '15–30 min', '30–60 min', '1–2 h', '> 2 h', 'Not called yet'];
-    bars($('o-resp'), bl.map((l, i) => [l, o.buckets[i]]), css('--s1'), 'YES leads');
+    respTrend();
     opsTrend();
 
     // outcome ranking (colors for the per-rep donuts)
@@ -1073,6 +1100,10 @@
     setText('t-conn', int(m.connected)); setText('t-cr', pct(m.connect_rate)); setText('t-conv', int(m.converted)); setText('t-cy', pct(m.conv_yes)); setText('t-cc', pct(m.conv_conn));
     setText('s-rev', money(m.revenue)); setText('s-club', int(m.clubs)); setText('s-pg1', int(m.pg1)); setText('s-bfcm', int(m.bfcm)); setText('s-trial', int(m.trials));
     rows($('groups'), m.groups, [null, int, int, int, int, int, int, money], 'No groups yet.');
+    { const L = D.lists || [], T = L.reduce((a, r) => { [5, 6, 7, 8, 10, 11, 12].forEach((k) => { a[k] += r[k] || 0; }); return a; }, ['Total', '', '', '', '', 0, 0, 0, 0, null, 0, 0, 0]);
+      T[9] = T[6] ? T[8] / T[6] * 100 : null;
+      rows($('lists'), L.length ? [...L, T] : [], [null, null, null, null, null, int, int, int, int, pct, int, int, money], 'No upload lists yet.');
+      const tb = $('lists'); if (L.length) tb.rows[tb.rows.length - 1].style.fontWeight = '600'; }
     rows($('tpls'), m.tpls, [null, null, int, int, pct, int, pct], 'No automated texts in this date range.');
     donuts($('mix'), m.mix);
     const [pf, pe] = shiftRange(f, e, -1); $('r-prev').disabled = pe < FIRST; $('r-next').disabled = e >= TODAY;

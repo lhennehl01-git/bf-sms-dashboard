@@ -334,6 +334,52 @@ def load_roster():
         return json.load(open(cache)) if os.path.exists(cache) else {}
 
 
+# ---- By upload list (12/1, Lhen): whole campaign, one row per upload list (groups.json 'lists' / 'lp' / 'le').
+# A text, reply, connect or sale counts for the list the person was on at that time: the newest of their lists
+# uploaded on or before that day. Reply/YES = their first reply after a text from that list.
+LST = G.get('lists', [])
+_as = lambda v: [] if v is None else (v if isinstance(v, list) else [v])
+_lc = {}
+def lists_of(p):
+    if p not in _lc: _lc[p] = _as(G.get('lp', {}).get(scramble(p)))
+    return _lc[p]
+def which(lis, d):
+    best = None
+    for li in lis:
+        if LST[li]['date'] <= d and (best is None or LST[li]['date'] >= LST[best]['date']): best = li
+    return best
+LS = [{'t': set(), 'r': set(), 'y': set(), 'c': set(), 's': 0, 'u': 0.0} for _ in LST]
+for r in sms:
+    p = p10(r['Contact Number'])
+    if not p or not lists_of(p): continue
+    li = which(lists_of(p), r['Started At'][:10])
+    if li is None: continue
+    x = LS[li]
+    if r['Direction'] == 'outbound':
+        if r['Disposition Status'] not in ('failed', 'invalid'): x['t'].add(p)
+    elif r['Direction'] == 'inbound' and p in x['t'] and p not in x['r']:
+        x['r'].add(p)
+        if reply_class(r.get('Body')) == 0: x['y'].add(p)
+for r in calls:
+    p = p10(r['Contact Number'])
+    if p and sec(r['Talk Time']) >= 90 and lists_of(p):
+        li = which(lists_of(p), r['Started At'][:10])
+        if li is not None: LS[li]['c'].add(p)
+for o in orders:
+    li = which(_as(G.get('le', {}).get(o['customer'])), o['date'])
+    if li is not None: LS[li]['s'] += 1; LS[li]['u'] += o['upfront']
+def short_list(n):   # the columns already show week, date and step
+    n = re.sub(r'^(Black Friday SMS - Test A|BFCM SMS \d)\s*-\s*', '', n)
+    return re.sub(r'\s*-?\s*WB\d{4}\s+\d{4}\s*', ' ', n).strip(' -') or n
+list_rows = []
+for li, L in sorted(enumerate(LST), key=lambda z: (z[1]['date'], z[1]['name'])):
+    x = LS[li]; wbm = re.search(r'WB\d{4}', L['name'])
+    yrs = ', '.join(y for y, _ in sorted(L['years'].items(), key=lambda z: -z[1]))
+    d = L['date']
+    list_rows.append([wbm[0] if wbm else '', f"{int(d[5:7])}/{int(d[8:10])}" if len(d) == 10 else d, L['step'], short_list(L['name']), yrs, L['size'],
+                      len(x['t']), len(x['r']), len(x['y']), round(len(x['y']) / len(x['t']) * 100, 2) if x['t'] else None,
+                      len(x['c']), x['s'], round(x['u'], 2)])
+
 ROS = load_roster()
 rep_meta = [ROS.get(' '.join(fl(n)), ['Unmatched', 'Unmatched']) for n in reps]
 print('reps matched to roster:', sum(1 for x in rep_meta if x[0] != 'Unmatched'), 'of', len(reps))
@@ -351,7 +397,7 @@ asof = max([r['Started At'] for r in sms] + [''])
 sales_asof = json.load(open(SALES_META))['pulled_at'] if os.path.exists(SALES_META) else ''
 core = {'updated': {'sms': asof, 'calls': call_asof}, 'days': days, 'orders': order_rows, 'pg': pg,
         'groups': G['groups'], 'gsize': [G['size'].get(g, 0) for g in G['groups']],
-        'calls': call_rows, 'tpls': tpls, 'tplRows': tpl_rows, 'yesFirst': yes_rows, 'yesCalls': yes_calls, 'reps': reps, 'repMeta': rep_meta, 'cats': cats, 'disps': disps, 'start': START}
+        'calls': call_rows, 'tpls': tpls, 'tplRows': tpl_rows, 'yesFirst': yes_rows, 'lists': list_rows, 'yesCalls': yes_calls, 'reps': reps, 'repMeta': rep_meta, 'cats': cats, 'disps': disps, 'start': START}
 data = dict(core, asof=asof, built=now_et().strftime('%Y-%m-%d %H:%M'))
 data['updated'] = dict(core['updated'], sales=sales_asof)
 built_at = now_et().strftime('%Y-%m-%d %H:%M:%S')   # sheets are read fresh on every build
