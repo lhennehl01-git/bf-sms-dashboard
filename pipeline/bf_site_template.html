@@ -76,7 +76,7 @@
   section { display: grid; gap: 10px; min-width: 0; }
   h2 { font: 400 22px/1.2 var(--display); margin: 0; }
   section > p { margin: 0; color: var(--muted); font-size: 13px; max-width: 70ch; }
-  .sold { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 18px; }
+  .sold { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 18px 14px; }
   .sold .rev { grid-column: span 2; }
   .sold .rev .big { color: var(--orange); }
   .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
@@ -249,7 +249,7 @@
 
   <div id="view-exec" class="view">
 
-  <p class="lede"><b id="l-yes">—</b> people said YES out of <b id="l-del">—</b> texts delivered. Reps connected with <b id="l-conn">—</b> of them, and <b id="l-conv">—</b> bought, worth <b id="l-rev">—</b> upfront.</p>
+  <p class="lede"><b id="l-yes">—</b> people said YES out of <b id="l-del">—</b> texts delivered. Reps connected with <b id="l-conn">—</b> of them, and <b id="l-conv">—</b> of them bought, worth <b id="l-rev">—</b> upfront.</p>
 
   <div class="tiles">
     <div class="card tile-accent"><p class="k">Texts sent</p><div class="big" id="t-sent">—</div><div class="note">successful only · <span id="t-dr">—</span> of attempts · <span id="t-fail">—</span> failed</div></div>
@@ -260,9 +260,11 @@
   </div>
 
   <section>
-    <h2>What sold</h2>
+    <h2>All SMS sales</h2>
+    <p>Every SMS sale made in this date range, including people who said YES on an earlier day. Converted above counts only the people who said YES in this range.</p>
     <div class="card sold">
       <div class="rev"><p class="k">Upfront revenue</p><div class="big" id="s-rev">—</div></div>
+      <div><p class="k">Sales</p><div class="big" id="s-sales">—</div></div>
       <div><p class="k">Clubs</p><div class="big" id="s-club">—</div></div>
       <div><p class="k">PG1 (paid)</p><div class="big" id="s-pg1">—</div></div>
       <div><p class="k">BFCM bundles</p><div class="big" id="s-bfcm">—</div></div>
@@ -442,8 +444,9 @@
         <tr><td>YES</td><td>People whose FIRST reply (first text back after their first Black Friday text) said YES, counted once each — same rule as the TMA SMS report; later replies don't change it. YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. The trend and by-hour charts count each person once too (once per day/week/month bar; by hour = at their first YES in the range), so they add up to the YES card.</td></tr>
         <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs and in the Slack update.</td></tr>
         <tr><td>Connected</td><td>Executive tab: people who said YES in the range and then had a call of 90 seconds or more on the Black Friday line (at or after their YES, any day up to now), each person once. Connect rate = connected ÷ YES. The Call Performance tab keeps its own count (people called who connected 90 sec+).</td></tr>
-        <tr><td>Converted</td><td>Orders in the call tracker with Call Type "SMS blast", one per rep and customer per day.</td></tr>
-        <tr><td>What sold</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
+        <tr><td>Converted</td><td>Executive tab: people who said YES in the range and then bought (on or after the day of their YES, any day up to now), each person once. Matched to the call tracker by email.</td></tr>
+        <tr><td>All SMS sales</td><td>Every order in the call tracker with Call Type "SMS blast" dated in the range, no matter when the person said YES. One per rep and customer per day.</td></tr>
+        <tr><td>Clubs, bundles, trials</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
         <tr><td>By upload list</td><td>One row per upload list (the cohort files), whole campaign. Texted = people on the list with a delivered text; Replied / YES = their first reply after a text from that list (YES read from the reply text); YES rate = YES ÷ texted; Connected = a call of 90 sec+ on the Black Friday line; Sales = SMS-blast orders. Each counts for the newest list the person was on as of that day.</td></tr>
         <tr><td>By group</td><td>Past buyers are split by the year of their order (2026, 2025, 2024). Paid Ads leads = the Paid Ads WB1102 list. Failed Close = the HubSpot Failed Close (Oct–Nov) list plus 15 past buyers from it.</td></tr>
         <tr><td>What people replied</td><td>Each person counted once, by their FIRST reply (their first text back after their first Black Friday text), read from the reply text with the TMA SMS report's keywords and rules (not Aloware's tags). Later replies don't change it. Within that reply the order is DNC, then NO, then YES (same as the TMA dashboard). Other = replied with none of those keywords. % = share of people who replied. "All replies" = everyone who replied in the range; each template's chart = replies to that template (a reply counts for the last template the person got before it, same as By template). "All replies" matches the YES card.</td></tr>
@@ -527,12 +530,16 @@
     // their YES (any day up to now), each person once. Call Performance keeps its own count.
     const conn = new Set(); D.calls.forEach((c) => { if (c[3] >= 90 && fy.has(c[1]) && c[0] >= fy.get(c[1])) conn.add(c[1]); });
     const O = D.orders.filter((o) => o[0] >= f && o[0] <= e);
+    // Converted (12/4 Lhen) = YES people in this range who bought on or after the day of their YES, any day up to now.
+    // All SMS sales (O) = every sale dated in the range, whenever the person said YES.
+    const bought = new Set(); let boughtRev = 0;
+    D.orders.forEach((o) => { const i = (o[6] || []).find((x) => fy.has(x) && o[0] >= dayOf(fy.get(x))); if (i !== undefined) { bought.add(i); boughtRev += o[3]; } });
     const k = { club: 0, pg1: 0, bfcm: 0, trial: 0 };
     O.forEach((o) => o[2].forEach((it) => { if (it[1] in k) k[it[1]]++; }));
     // sent = successful texts only (failed/invalid are excluded in the build); delivered rate = sent ÷ (sent + failed)
     const rate = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0), dl = sent, rev = O.reduce((a, o) => a + o[3], 0);
     const m = { sent, failed, delivered: dl, replied: rep.size, yes: yes.size, called: called.size, connected: conn.size,
-      converted: O.length, revenue: rev, clubs: k.club, pg1: k.pg1, bfcm: k.bfcm, trials: k.trial };
+      converted: bought.size, convertedRev: boughtRev, sales: O.length, revenue: rev, clubs: k.club, pg1: k.pg1, bfcm: k.bfcm, trials: k.trial };
     Object.assign(m, { delivered_rate: rate(sent, sent + failed), reply_rate: rate(m.replied, dl), yes_rate: rate(m.yes, dl), yes_share: rate(m.yes, m.replied),
       connect_rate: rate(m.connected, m.yes), conv_yes: rate(m.converted, m.yes), conv_conn: rate(m.converted, m.connected) });
     const hrs = new Map();
@@ -1180,11 +1187,11 @@
     const rl = f === e ? dlabel(f) + ', ' + f.slice(0, 4) : dlabel(f) + ' – ' + dlabel(e) + ', ' + e.slice(0, 4);
     setText('rlabel', rl); setText('s-range', rl);
     if (sel.value === 'custom' && document.activeElement !== fromEl && document.activeElement !== toEl) { fromEl.value = f; toEl.value = e; }
-    setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-conn', int(m.connected)); setText('l-conv', int(m.converted)); setText('l-rev', money(m.revenue));
+    setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-conn', int(m.connected)); setText('l-conv', int(m.converted)); setText('l-rev', money(m.convertedRev));
     setText('t-sent', int(m.sent)); setText('t-dr', pct(m.delivered_rate)); setText('t-fail', int(m.failed)); setText('t-rep', int(m.replied)); setText('t-rr', pct(m.reply_rate));
     setText('t-yes', int(m.yes)); setText('t-ys', pct(m.yes_share)); setText('t-yr', pct(m.yes_rate));
     setText('t-conn', int(m.connected)); setText('t-cr', pct(m.connect_rate)); setText('t-conv', int(m.converted)); setText('t-cy', pct(m.conv_yes)); setText('t-cc', pct(m.conv_conn));
-    setText('s-rev', money(m.revenue)); setText('s-club', int(m.clubs)); setText('s-pg1', int(m.pg1)); setText('s-bfcm', int(m.bfcm)); setText('s-trial', int(m.trials));
+    setText('s-rev', money(m.revenue)); setText('s-sales', int(m.sales)); setText('s-club', int(m.clubs)); setText('s-pg1', int(m.pg1)); setText('s-bfcm', int(m.bfcm)); setText('s-trial', int(m.trials));
     rows($('groups'), m.groups, [null, int, int, int, int, int, int, money], 'No groups yet.');
     { const L = D.lists || [], T = L.reduce((a, r) => { [5, 6, 7, 8, 10, 11, 12].forEach((k) => { a[k] += r[k] || 0; }); return a; }, ['Total', '', '', '', '', 0, 0, 0, 0, null, 0, 0, 0]);
       T[9] = T[6] ? T[8] / T[6] * 100 : null;

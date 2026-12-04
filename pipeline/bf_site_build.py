@@ -313,6 +313,14 @@ for st, num in any_out:
         if t is not None: yes_calls[idx[p]].append(t)
 yes_calls = {i: sorted(v) for i, v in yes_calls.items()}
 for o in orders: o['rep_i'] = rid(o['rep'])
+# 12/4 (Lhen): link each sale to the YES person (by email), so "Converted" can count only people who said YES in the range
+buyers, _eh = collections.defaultdict(set), {}
+for r in sms + calls:
+    e, p = (r.get('Email') or '').strip().lower(), p10(r['Contact Number'])
+    if e and p in idx and idx[p] in yes_ids:
+        if e not in _eh: _eh[e] = scramble(e)
+        buyers[_eh[e]].add(idx[p])
+for o in orders: o['who'] = sorted(buyers.get(o['customer'], ()))
 
 
 ROSTER_ID = '1ntDeRRIGL-w4BqGsbRW0vB-GqEzBK6D4_A9FPdDxAZA'   # phone team roster (Schedule tab), same source as phone-team-calls
@@ -401,7 +409,7 @@ days = {d: {'sent': x['sent'], 'failed': x['failed'], 'yesTexts': x['yesTexts'],
             'hours': [[h, v[0], v[1]] for h, v in sorted(x['hours'].items())],
             **{k: sorted(x[k]) for k in ('texted', 'replied', 'yes', 'no', 'dnc', 'called', 'conn')}} for d, x in sorted(per.items())}
 order_rows = [[o['date'], o['rep'], [[it, kind(it)] for it in o['items']], round(o['upfront'], 2),
-               gi.get(group_of_email(o['customer']), -1), o['rep_i']] for o in orders]
+               gi.get(group_of_email(o['customer']), -1), o['rep_i'], o['who']] for o in orders]
 asof = max([r['Started At'] for r in sms] + [''])
 sales_asof = json.load(open(SALES_META))['pulled_at'] if os.path.exists(SALES_META) else ''
 core = {'updated': {'sms': asof, 'calls': call_asof}, 'days': days, 'orders': order_rows, 'pg': pg,
