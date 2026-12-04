@@ -71,6 +71,7 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
   .k { font: 600 11px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
   .big { font: 400 34px/1.05 var(--display); font-variant-numeric: tabular-nums; }
+  .cov { display: block; margin-top: 4px; color: var(--fg); font-weight: 600; }
   .note { font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
   .tile-accent { border-top: 3px solid var(--orange); }
   section { display: grid; gap: 10px; min-width: 0; }
@@ -253,10 +254,10 @@
 
   <div class="tiles">
     <div class="card tile-accent"><p class="k">Texts sent</p><div class="big" id="t-sent">—</div><div class="note">successful only · <span id="t-dr">—</span> of attempts · <span id="t-fail">—</span> failed</div></div>
-    <div class="card"><p class="k">Replies</p><div class="big" id="t-rep">—</div><div class="note"><span id="t-rr">—</span> of delivered</div></div>
-    <div class="card"><p class="k">YES (people)</p><div class="big" id="t-yes">—</div><div class="note"><b><span id="t-yr">—</span> YES rate</b> (of delivered) · <span id="t-ys">—</span> of replies</div></div>
-    <div class="card"><p class="k">Connected</p><div class="big" id="t-conn">—</div><div class="note"><span id="t-cr">—</span> connect rate (of YES)</div></div>
-    <div class="card"><p class="k">Converted</p><div class="big" id="t-conv">—</div><div class="note"><span id="t-cy">—</span> of YES · <span id="t-cc">—</span> of connected</div></div>
+    <div class="card"><p class="k">Replies</p><div class="big" id="t-rep">—</div><div class="note"><span id="t-rr">—</span> of delivered <span class="cov" data-cov="replied"></span></div></div>
+    <div class="card"><p class="k">YES (people)</p><div class="big" id="t-yes">—</div><div class="note"><b><span id="t-yr">—</span> YES rate</b> (of delivered) · <span id="t-ys">—</span> of replies <span class="cov" data-cov="said YES"></span></div></div>
+    <div class="card"><p class="k">Connected</p><div class="big" id="t-conn">—</div><div class="note"><span id="t-cr">—</span> connect rate (of YES) <span class="cov" data-cov="said YES"></span></div></div>
+    <div class="card"><p class="k">Converted</p><div class="big" id="t-conv">—</div><div class="note"><span id="t-cy">—</span> of YES · <span id="t-cc">—</span> of connected <span class="cov" data-cov="said YES"></span></div></div>
   </div>
 
   <section>
@@ -264,7 +265,7 @@
     <p>Every SMS sale made in this date range, including people who said YES on an earlier day. Converted above counts only the people who said YES in this range.</p>
     <div class="card sold">
       <div class="rev"><p class="k">Upfront revenue</p><div class="big" id="s-rev">—</div></div>
-      <div><p class="k">Sales</p><div class="big" id="s-sales">—</div></div>
+      <div><p class="k">Sales</p><div class="big" id="s-sales">—</div><div class="note"><span class="cov" data-cov="sold"></span></div></div>
       <div><p class="k">Clubs</p><div class="big" id="s-club">—</div></div>
       <div><p class="k">PG1 (paid)</p><div class="big" id="s-pg1">—</div></div>
       <div><p class="k">BFCM bundles</p><div class="big" id="s-bfcm">—</div></div>
@@ -1186,6 +1187,9 @@
     const [f, e] = range(), m = compute(f, e);
     const rl = f === e ? dlabel(f) + ', ' + f.slice(0, 4) : dlabel(f) + ' – ' + dlabel(e) + ', ' + e.slice(0, 4);
     setText('rlabel', rl); setText('s-range', rl);
+    // 12/4 (Lhen): coverage line under the key metrics, e.g. "said YES today"
+    const when = f === e ? (f === TODAY ? 'today' : f === addDays(TODAY, -1) ? 'yesterday' : 'on ' + dlabel(f)) : dlabel(f) + '–' + dlabel(e);
+    document.querySelectorAll('.cov').forEach((c) => { c.textContent = c.dataset.cov + ' ' + when; });
     if (sel.value === 'custom' && document.activeElement !== fromEl && document.activeElement !== toEl) { fromEl.value = f; toEl.value = e; }
     setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-conn', int(m.connected)); setText('l-conv', int(m.converted)); setText('l-rev', money(m.convertedRev));
     setText('t-sent', int(m.sent)); setText('t-dr', pct(m.delivered_rate)); setText('t-fail', int(m.failed)); setText('t-rep', int(m.replied)); setText('t-rr', pct(m.reply_rate));
