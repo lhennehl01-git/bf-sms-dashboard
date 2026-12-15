@@ -266,6 +266,13 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
      "Hey [FirstName], Cyber Monday is your last shot at the private Performance Golf Club pricing we sent Friday. It ends tonight. Want it? Reply YES"),
     ('Cyber Monday Extended (ends 12/02)', 'missed our private cyber monday offer',
      "Hey [FirstName], missed our private Cyber Monday offer? No worries, we extended it for you. Performance Golf Club pricing ends 12/02. Want it? Reply YES"),
+    # 12/14 (Lhen): broadcasts (no sequence, from 12/8) were dropped as non-template; name them
+    ('Black Friday Extended Initial SMS', 'you made our extended black friday private list',
+     "Hi [FirstName], you made our extended Black Friday private list. Performance Golf Club pricing that's not public, only for a select few. Want it? Reply YES"),
+    ('Christmas SMS - A (best year of golf)', 'want 2027 to be your best year of golf',
+     "Hi [FirstName], want 2027 to be your best year of golf? We saved Christmas pricing on Performance Golf Club for you. Want the details? Reply YES"),
+    ('Christmas SMS - B (Howdy, name on the list)', 'christmas pricing on performance golf club just opened',
+     "Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want me to send the details? Reply YES"),
 ]
 def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):
