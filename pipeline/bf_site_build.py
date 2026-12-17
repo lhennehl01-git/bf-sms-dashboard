@@ -272,7 +272,9 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
     ('Christmas SMS - A (best year of golf)', 'want 2027 to be your best year of golf',
      "Hi [FirstName], want 2027 to be your best year of golf? We saved Christmas pricing on Performance Golf Club for you. Want the details? Reply YES"),
     ('Christmas SMS - B (Howdy, name on the list)', 'christmas pricing on performance golf club just opened',
-     "Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want me to send the details? Reply YES"),
+     # 12/17 (Lhen): one row for both endings, show both texts
+     "New (from 12/15 PM): Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want the details? Reply YES"
+     "  •  Old (12/14 to 12/15): Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want me to send the details? Reply YES"),
 ]
 def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):
