@@ -12,6 +12,9 @@ def pull():
     cr = Credentials.from_service_account_file(SA_KEY, scopes=['https://www.googleapis.com/auth/spreadsheets.readonly'])
     vals = gspread.authorize(cr).open_by_key(TRACKER_ID).worksheet(TRACKER_TAB).get('A:H')
     h = [str(x).strip().lower() for x in vals[0]]
+    # 12/17: the sheet's "Call Type" header was renamed "Lead Source" (same values); accept either
+    if 'call type' not in h and 'lead source' in h:
+        h[h.index('lead source')] = 'call type'
     c = {k: h.index(n) for k, n in [('date', 'date'), ('rep', 'rep name'), ('email', 'customer email'),
                                     ('type', 'call type'), ('product', 'product purchase name'), ('amount', 'upfront payment')]}
     g = lambda r, k: (r[c[k]] if c[k] < len(r) else '').strip()
