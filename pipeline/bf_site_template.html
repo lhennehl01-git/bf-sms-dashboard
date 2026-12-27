@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Black Friday SMS Blast</title>
+<title>Phone Team SMS Blast</title>
 <style>
   /* Performance Golf: Performance Orange on warm neutrals; Repro text, GT Super headings, Repro Mono numbers */
   :root {
@@ -200,7 +200,7 @@
   <header class="hdr">
     <div class="hdr-l">
       <p class="eyebrow">Performance Golf · Phone Team</p>
-      <h1>Black Friday SMS Blast</h1>
+      <h1>Phone Team SMS Blast</h1>
       <dl class="upd" aria-label="Last updated">
         <div><dt>SMS</dt><dd id="u-sms">—</dd></div>
         <div><dt>Calls</dt><dd id="u-calls">—</dd></div>
@@ -249,7 +249,7 @@
 
   <div id="view-exec" class="view">
 
-  <p class="lede"><b id="l-yes">—</b> people said YES out of <b id="l-del">—</b> texts delivered. Reps connected with <b id="l-conn">—</b> of them, and <b id="l-conv">—</b> of them bought, worth <b id="l-rev">—</b> upfront.</p>
+  <p class="lede"><b id="l-yes">—</b> new YES out of <b id="l-del">—</b> texts delivered (<span id="l-yr">—</span>). <b id="l-sales">—</b> <span id="l-sales-w">sales</span>, worth <b id="l-rev">—</b> upfront<span id="l-split"></span>.</p>
 
   <div class="tiles">
     <div class="card tile-accent"><p class="k">Texts sent</p><div class="big" id="t-sent">—</div><div class="note">successful only · <span id="t-dr">—</span> of attempts · <span id="t-fail">—</span> failed</div></div>
@@ -258,6 +258,15 @@
     <div class="card"><p class="k">Connected</p><div class="big" id="t-conn">—</div><div class="note"><span id="t-cr">—</span> connect rate (of people who said YES <span class="cov"></span>)</div></div>
     <div class="card"><p class="k">Converted</p><div class="big" id="t-conv">—</div><div class="note"><span id="t-cy">—</span> of people who said YES <span class="cov"></span> · <span id="t-cc">—</span> of connected</div></div>
   </div>
+
+  <section>
+    <h2>New YES and follow-ups</h2>
+    <p>Calls and sales made in this date range, split by when the person said YES. Same counting as the Slack update. The Connected and Converted cards above also count later calls and sales, up to now.</p>
+    <div class="card tw"><table>
+      <thead><tr><th>Who</th><th class="n">Called</th><th class="n">Connected (90 sec+)</th><th class="n">Sales</th><th class="n">Upfront</th><th class="n">Connected calls (disposition)</th><th>Call outcomes</th></tr></thead>
+      <tbody id="split"></tbody>
+    </table></div>
+  </section>
 
   <section>
     <h2>All SMS sales</h2>
@@ -442,9 +451,10 @@
         <tr><td>Replies</td><td>People who texted back on that line, counted once each in the date range.</td></tr>
         <tr><td>YES</td><td>People whose reply carries Aloware's Black Friday YES tag. A support question can land here.</td></tr>
         <tr><td>YES</td><td>People whose FIRST reply (first text back after their first Black Friday text) said YES, counted once each — same rule as the TMA SMS report; later replies don't change it. YES / NO / DNC are read from the reply text with the same keyword lists and rules as the TMA SMS report (DNC &gt; NO &gt; YES; short words like "no" only as whole words), not from Aloware's tags. YES rate = people who said YES ÷ texts delivered. The trend and by-hour charts count each person once too (once per day/week/month bar; by hour = at their first YES in the range), so they add up to the YES card.</td></tr>
-        <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs and in the Slack update.</td></tr>
+        <tr><td>Called</td><td>Of the YES leads in the date range, those with an outbound call on any Aloware line after their YES, on any day up to now. Same number on both tabs. The Slack update and the New YES and follow-ups table count only calls made in the date range.</td></tr>
         <tr><td>Connected</td><td>Executive tab: people who said YES in the range and then had a call of 90 seconds or more on the SMS Blast or SMS Blast - Follow Up line (at or after their YES, any day up to now), each person once. Connect rate = connected ÷ YES. The Call Performance tab keeps its own count (people called who connected 90 sec+).</td></tr>
         <tr><td>Converted</td><td>Executive tab: people who said YES in the range and then bought (on or after the day of their YES, any day up to now), each person once. Matched to the call tracker by email.</td></tr>
+        <tr><td>New YES and follow-ups</td><td>Everything dated in the range. New YES = said YES in the range (calls at or after their YES). Follow-ups = said YES before the range. Not linked to a YES = the call or sale couldn't be tied to a YES. Called = people with an outbound call on any Aloware line; Connected (90 sec+) = people with a call of 90 seconds or more on the SMS Blast or SMS Blast - Follow Up line; Connected calls and outcomes = calls whose disposition counts as a connect. Same numbers as the Slack update when both use the same day and data.</td></tr>
         <tr><td>All SMS sales</td><td>Every order in the call tracker with Call Type "SMS blast" dated in the range, no matter when the person said YES. One per rep and customer per day.</td></tr>
         <tr><td>Clubs, bundles, trials</td><td>BFCM bundles counted on their own. Products with "Trial" in the name are trials, not paid PG1.</td></tr>
         <tr><td>By upload list</td><td>One row per upload list (the cohort files), whole campaign. Texted = people on the list with a delivered text; Replied / YES = their first reply after a text from that list (YES read from the reply text); YES rate = YES ÷ texted; Connected = a call of 90 sec+ on the SMS Blast or SMS Blast - Follow Up line; Sales = SMS-blast orders. Each counts for the newest list the person was on as of that day.</td></tr>
@@ -542,6 +552,22 @@
       converted: bought.size, convertedRev: boughtRev, sales: O.length, revenue: rev, clubs: k.club, pg1: k.pg1, bfcm: k.bfcm, trials: k.trial };
     Object.assign(m, { delivered_rate: rate(sent, sent + failed), reply_rate: rate(m.replied, dl), yes_rate: rate(m.yes, dl), yes_share: rate(m.yes, m.replied),
       connect_rate: rate(m.connected, m.yes), conv_yes: rate(m.converted, m.yes), conv_conn: rate(m.converted, m.connected) });
+    // 12/27 (Lhen): new YES vs follow-ups, everything dated in the range; same rules as split_metrics in the Slack update
+    const old = new Set(); D.yesFirst.forEach(([t, i]) => { if (dayOf(t) < f) old.add(i); });
+    const first = new Map(); D.yesFirst.forEach(([t, i]) => { const d = dayOf(t); if (d >= f && d <= e && (!first.has(i) || t < first.get(i))) first.set(i, t); });
+    const inR = (t) => { const d = dayOf(t); return d >= f && d <= e; }, who = (i) => (first.has(i) ? 0 : old.has(i) ? 1 : 2);
+    const SP = [0, 1, 2].map(() => ({ called: new Set(), conn: new Set(), orders: 0, rev: 0, out: new Map() }));
+    Object.entries(D.yesCalls).forEach(([k2, ts]) => { const i = +k2, g = who(i); if (ts.some((t) => inR(t) && (g !== 0 || t >= first.get(i)))) SP[g].called.add(i); });
+    D.calls.forEach((c) => { if (!inR(c[0])) return; const g = who(c[1]);
+      if (c[3] >= 90 && (g !== 0 || c[0] >= first.get(c[1]))) SP[g].conn.add(c[1]);
+      if (c[8]) SP[g].out.set(c[4], (SP[g].out.get(c[4]) || 0) + 1); });
+    O.forEach((o) => { const g = (o[6] || []).reduce((a, i) => Math.min(a, who(i)), 2); SP[g].orders++; SP[g].rev += o[3]; });
+    const outTxt = (x) => [...x.entries()].sort((a, b) => b[1] - a[1]).map(([c, n]) => D.cats[c] + ' ' + n).join(', ') || '—', cnt = (x) => [...x.values()].reduce((a, n) => a + n, 0);
+    m.split = SP.map((x, g) => [['New YES', 'Follow-ups (YES before this range)', 'Not linked to a YES'][g], x.called.size, x.conn.size, x.orders, x.rev, cnt(x.out), outTxt(x.out)])
+      .filter((x, g) => g < 2 || x[2] || x[3] || x[5]);
+    const ao = new Map(); SP.forEach((x) => x.out.forEach((n, c) => ao.set(c, (ao.get(c) || 0) + n)));
+    m.split.push(['Total', ...[1, 2, 3, 4, 5].map((j) => m.split.reduce((a, x) => a + x[j], 0)), outTxt(ao)]);
+    m.from = SP.map((x) => x.orders);
     const hrs = new Map();
     ds.forEach((d) => D.days[d].hours.forEach(([h, a]) => { const x = hrs.get(h) || [0, 0]; x[0] += a; hrs.set(h, x); }));
     // YES by hour = each YES person once in the range, at the hour of their first YES in the range (adds up to the YES card)
@@ -1190,7 +1216,10 @@
     const when = f === e ? (f === TODAY ? 'today' : f === addDays(TODAY, -1) ? 'yesterday' : 'on ' + dlabel(f)) : dlabel(f) + '–' + dlabel(e);
     document.querySelectorAll('.cov').forEach((c) => { c.textContent = when; });
     if (sel.value === 'custom' && document.activeElement !== fromEl && document.activeElement !== toEl) { fromEl.value = f; toEl.value = e; }
-    setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-conn', int(m.connected)); setText('l-conv', int(m.converted)); setText('l-rev', money(m.convertedRev));
+    setText('l-yes', int(m.yes)); setText('l-del', int(m.delivered)); setText('l-yr', pct(m.yes_rate)); setText('l-sales', int(m.sales)); setText('l-sales-w', m.sales === 1 ? 'sale' : 'sales'); setText('l-rev', money(m.revenue));
+    { const w = [' from new YES', ' from follow-ups', ' not linked to a YES'].map((t, g) => (m.from[g] ? int(m.from[g]) + t : '')).filter(Boolean);
+      setText('l-split', w.length ? ': ' + (w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w[w.length - 1] : w[0]) : ''); }
+    rows($('split'), m.split, [null, int, int, int, money, int, null], 'Nothing in this date range.'); { const tb = $('split'); if (tb.rows.length) tb.rows[tb.rows.length - 1].className = 'tot'; }
     setText('t-sent', int(m.sent)); setText('t-dr', pct(m.delivered_rate)); setText('t-fail', int(m.failed)); setText('t-rep', int(m.replied)); setText('t-rr', pct(m.reply_rate));
     setText('t-yes', int(m.yes)); setText('t-ys', pct(m.yes_share)); setText('t-yr', pct(m.yes_rate));
     setText('t-conn', int(m.connected)); setText('t-cr', pct(m.connect_rate)); setText('t-conv', int(m.converted)); setText('t-cy', pct(m.conv_yes)); setText('t-cc', pct(m.conv_conn));
