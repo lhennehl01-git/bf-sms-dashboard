@@ -279,9 +279,12 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
     ('Christmas SMS 2 - Follow Up (name still on the list)', "your name's still on my christmas pricing list",
      "[FirstName], your name's still on my Christmas pricing list for Performance Golf Club. Want the details? Reply YES"),
     ('Boxing Day SMS - A (the gifts are done)', 'the gifts are done and everyone else is taken care of',
-     "[FirstName], the gifts are done and everyone else is taken care of. Now it's your turn. Boxing Day special on, today only. Want it? Reply YES"),
+     # 12/27: "extended today" wording, one row with both texts (same as Christmas B)
+     "New (12/27): [FirstName], the gifts are done and everyone else is taken care of. Now it's your turn. Our Boxing Day special is extended today. Want it? Reply YES"
+     "  •  Old (12/26): [FirstName], the gifts are done and everyone else is taken care of. Now it's your turn. Boxing Day special on, today only. Want it? Reply YES"),
     ('Boxing Day SMS - B (be honest)', 'did you get what you actually wanted for christmas',
-     "[FirstName], be honest: did you get what you actually wanted for Christmas? If it wasn't a better golf game, I've got a Boxing Day special for you today. Reply YES for details"),
+     "New (12/27): [FirstName], be honest: did you get what you actually wanted for Christmas? If it wasn't a better golf game, I've extended our Boxing Day special for you today. Reply YES for details"
+     "  •  Old (12/26): [FirstName], be honest: did you get what you actually wanted for Christmas? If it wasn't a better golf game, I've got a Boxing Day special for you today. Reply YES for details"),
 ]
 def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):
