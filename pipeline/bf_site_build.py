@@ -1,6 +1,6 @@
 """Builds the Black Friday SMS dashboard page (index.html at the repo root) from:
   - Texts:  Aloware "Black Friday SMS logs - WB####.csv" (Drive: Phone Team Reports / Black Friday SMS)
-  - Calls:  Aloware "Call logs - WB####.csv", only rows on the Black Friday SMS Blast line (Drive: Aloware Call Logs - BF2)
+  - Calls:  Aloware "Call logs - WB####.csv", only rows on the SMS Blast and SMS Blast - Follow Up lines (Drive: Aloware Call Logs - BF2)
   - Sales:  <work>/bf_sales_tracker.csv from bf_sales_pull.py (Call Type "SMS blast")
   - Groups: groups.json from make_groups.py (scrambled keys only)
 No customer names, emails or phone numbers go into the page.
@@ -156,7 +156,7 @@ for f in call_files:
         if k in seen or r['Started At'][:10] < START: continue
         seen.add(k)
         if r['Direction'] == 'outbound': any_out.append((r['Started At'], r['Contact Number']))   # every line, for "Called"
-        if r.get('Line Name') in LINES: calls.append(r)
+        if r.get('Line Name') in CALL_LINES: calls.append(r)
 
 orders = collections.OrderedDict()
 for r in (rd(SALES_CSV) if os.path.exists(SALES_CSV) else []):
@@ -275,6 +275,13 @@ TEMPLATES = [   # (name, signature phrase in the text, copy shown on the page)
      # 12/17 (Lhen): one row for both endings, show both texts
      "New (from 12/15 PM): Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want the details? Reply YES"
      "  •  Old (12/14 to 12/15): Howdy! [FirstName], Christmas pricing on Performance Golf Club just opened and I put your name on the list. Want me to send the details? Reply YES"),
+    # 12/27 (Lhen): copies sent from 12/23 on
+    ('Christmas SMS 2 - Follow Up (name still on the list)', "your name's still on my christmas pricing list",
+     "[FirstName], your name's still on my Christmas pricing list for Performance Golf Club. Want the details? Reply YES"),
+    ('Boxing Day SMS - A (the gifts are done)', 'the gifts are done and everyone else is taken care of',
+     "[FirstName], the gifts are done and everyone else is taken care of. Now it's your turn. Boxing Day special on, today only. Want it? Reply YES"),
+    ('Boxing Day SMS - B (be honest)', 'did you get what you actually wanted for christmas',
+     "[FirstName], be honest: did you get what you actually wanted for Christmas? If it wasn't a better golf game, I've got a Boxing Day special for you today. Reply YES for details"),
 ]
 def tnorm(s): return re.sub(r'\s+', ' ', (s or '').lower().replace('’', "'").replace('‘', "'")).strip()
 def tkey(r):

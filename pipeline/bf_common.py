@@ -34,6 +34,8 @@ FILES_SINCE = datetime.datetime(2026, 11, 16)             # ignore export files 
 START = '2026-11-18'                                      # first campaign day
 LINE = 'Black Friday SMS Blast'
 LINES = {'Black Friday SMS Blast', 'BFCM SMS Blast', 'SMS Blast'}   # 12/23 renamed again to SMS Blast; 11/30 line renamed to BFCM SMS Blast; exports may show either
+# 12/27 (Lhen): calls also count the YES follow-up line (74334); texts and replies stay on LINES only
+CALL_LINES = LINES | {'BFCM SMS Blast - Follow Up', 'SMS Blast - Follow Up'}
 SALES_CSV = os.path.join(WORK, 'bf_sales_tracker.csv')
 SALES_META = os.path.join(WORK, 'bf_sales_pulled.json')
 GROUPS_JSON = os.path.join(PIPE, 'groups.json')
